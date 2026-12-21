@@ -39,19 +39,19 @@
 </div>
 <p class="english">Anonymous is take it easy to write own essey.<br>
 i don't have to worry about what other people think.</p>
-<button class="speak-button" type="button">🔊 Google翻訳で読み上げ</button>
+<button class="speak-button" type="button">▶ 英語で読み上げ</button>
 
 <p class="english">I think writing my own English essays and posting them on Twitter is the best way to practice English because people don't know who wrote them.</p>
-<button class="speak-button" type="button">🔊 Google翻訳で読み上げ</button>
+<button class="speak-button" type="button">▶ 英語で読み上げ</button>
 
 <p class="english">I have my own YouTube channel, where I upload Dragon Quest 3 gameplay videos. Recently, the number of views has been increasing, and I'm wondering why.</p>
-<button class="speak-button" type="button">🔊 Google翻訳で読み上げ</button>
+<button class="speak-button" type="button">▶ 英語で読み上げ</button>
 
 <p class="english">I haven't drunk alcohol for three days. It's good for my health.</p>
-<button class="speak-button" type="button">🔊 Google翻訳で読み上げ</button>
+<button class="speak-button" type="button">▶ 英語で読み上げ</button>
 
 <p class="english">I think writing a blog in English is a great way to improve my English skills.</p>
-<button class="speak-button" type="button">🔊 Google翻訳で読み上げ</button>
+<button class="speak-button" type="button">▶ 英語で読み上げ</button>
 <p class="speech-status" id="speech-status" role="status" aria-live="polite"></p>
 </article>
 <footer class="article-footer"><a class="home-link" href="./">← トップページに戻る</a></footer>
@@ -66,41 +66,56 @@ i don't have to worry about what other people think.</p>
   document.getElementById('increase-text').addEventListener('click', function(){ size = Math.min(1.85, size + 0.1); applySize(); });
   document.getElementById('reset-text').addEventListener('click', function(){ size = defaultSize; applySize(); });
 
-  const audio = new Audio();
   const status = document.getElementById('speech-status');
   const buttons = Array.from(document.querySelectorAll('.speak-button'));
   let activeButton = null;
-  function stopAudio(){
-    audio.pause();
-    audio.removeAttribute('src');
-    audio.load();
-    if(activeButton){ activeButton.setAttribute('aria-pressed','false'); }
+  function stopSpeech(){
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if(activeButton){ activeButton.setAttribute('aria-pressed','false'); activeButton.textContent = '▶ 英語で読み上げ'; }
     activeButton = null;
   }
   buttons.forEach(function(button){
     button.setAttribute('aria-pressed','false');
-    button.addEventListener('click', async function(){
-      if(activeButton === button && !audio.paused){ stopAudio(); status.textContent = '読み上げを停止しました。'; return; }
-      stopAudio();
+    button.addEventListener('click', function(){
+      if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+        status.textContent = 'このブラウザは読み上げ機能に対応していません。';
+        return;
+      }
+      if(activeButton === button && window.speechSynthesis.speaking){
+        stopSpeech();
+        status.textContent = '読み上げを停止しました。';
+        return;
+      }
+      stopSpeech();
       const paragraph = button.previousElementSibling;
-      const text = paragraph.innerText.replace(/\s+/g,' ').trim();
-      const url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-US&q=' + encodeURIComponent(text);
+      const text = paragraph.innerText.replace(/\\s+/g,' ').trim();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.9;
       activeButton = button;
       button.setAttribute('aria-pressed','true');
+      button.textContent = '■ 停止';
       status.textContent = '読み上げています…';
-      audio.src = url;
-      try{
-        await audio.play();
-      }catch(error){
-        stopAudio();
-        status.textContent = '音声を再生できませんでした。もう一度お試しください。';
-      }
+      utterance.onend = function(){
+        if(activeButton === button){
+          button.setAttribute('aria-pressed','false');
+          button.textContent = '▶ 英語で読み上げ';
+          activeButton = null;
+          status.textContent = '読み上げが終わりました。';
+        }
+      };
+      utterance.onerror = function(){
+        if(activeButton === button){
+          button.setAttribute('aria-pressed','false');
+          button.textContent = '▶ 英語で読み上げ';
+          activeButton = null;
+          status.textContent = '音声を再生できませんでした。端末の音量や音声設定をご確認ください。';
+        }
+      };
+      window.speechSynthesis.speak(utterance);
     });
   });
-  audio.addEventListener('ended', function(){ stopAudio(); status.textContent = '読み上げが終わりました。'; });
-  audio.addEventListener('error', function(){
-    if(activeButton){ stopAudio(); status.textContent = 'Google翻訳の音声を読み込めませんでした。時間をおいてお試しください。'; }
-  });
+  window.addEventListener('pagehide', function(){ if ('speechSynthesis' in window) window.speechSynthesis.cancel(); });
 })();
 </script>
 </body>
