@@ -168,26 +168,51 @@
     $('imageTools').hidden=!selectedImage;
     if(selectedImage){selectedImage.classList.add('selected-image');$('imageAlt').value=selectedImage.alt;}
   }
+  const imageSize=n=>n>=1000000?(n/1000000).toFixed(2)+' MB':Math.max(1,Math.round(n/1000))+' KB';
   async function prepareImage(file,articlePath){
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>30*1024*1024)throw Error('PNG・JPEG・WebP（30MB以下）の画像を選んでください。');
-    const img=await createImageBitmap(file);try{
+    let img;try{img=await createImageBitmap(file);}catch{throw Error('画像を読み込めません。スクリーンショットを撮り直して貼り付けてください。');}
+    try{
       if(img.width*img.height>60000000)throw Error('画像が大きすぎます。');
-      const scale=Math.min(1,2560/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
-      const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');if(!ctx)throw Error('画像の変換に失敗しました。');ctx.drawImage(img,0,0,w,h);
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('画像の変換に失敗しました。');
       const encode=(type,quality)=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('画像の変換に失敗しました。')),type,quality));
-      let blob=await encode('image/png');
-      if(blob.size>2*1024*1024||file.type==='image/jpeg')blob=await encode('image/webp',0.94);
-      if(blob.size>4*1024*1024)blob=await encode('image/webp',0.82);
-      if(blob.size>4*1024*1024)throw Error('画像を4MB以下に縮小できませんでした。');
+      const target=180000;let blob,w,h,current=0;
+      // Start with readable screenshots, then adapt to the file-size target.
+      const attempts=[[1280,.86],[1280,.80],[1280,.73],[1080,.80],[960,.76],[800,.72],[700,.68]];
+      for(const [edge,quality] of attempts){
+        const scale=Math.min(1,edge/Math.max(img.width,img.height));w=Math.max(1,Math.round(img.width*scale));h=Math.max(1,Math.round(img.height*scale));
+        if(current!==w*10000+h){canvas.width=w;canvas.height=h;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,w,h);current=w*10000+h;}
+        blob=await encode('image/webp',quality);
+        if(blob.type!=='image/webp'){blob=await encode('image/jpeg',quality);}
+        if(blob.size<=target)break;
+      }
+      // Tiny PNGs can be smaller than WebP; keep a lossless re-encode when it wins.
+      if(w===img.width&&h===img.height&&file.type==='image/png'&&file.size<blob.size){const png=await encode('image/png');if(png.size<blob.size)blob=png;}
+      if(blob.size>500000)throw Error('画像を500KB以下に縮小できませんでした。');
       const ext=blob.type==='image/webp'?'webp':blob.type==='image/jpeg'?'jpg':'png';
       const id=await A.assetHash(blob),asset='/assets/article-images/'+articlePath.replace(/index\.html$/,'')+id+'.'+ext;
       return {path:asset,blob,w,h};
     }finally{img.close();}
   }
+  async function compressSelected(){
+    const img=selectedImage,asset=img&&imageAsset(img);if(!img||!asset||imageBusy||!body.contains(img))return;
+    imageBusy=true;const startPath=path,version=loadVersion;imageNote('選択画像を軽量化しています…');
+    try{
+      let original=pendingImages.get(asset)?.blob;
+      if(!original){const res=await fetch(asset,{cache:'no-store'});if(!res.ok)throw Error('画像を読み込めません。');original=await res.blob();}
+      if(original.size<=180000&&Math.max(img.naturalWidth,img.naturalHeight)<=1280){imageNote('すでに軽量です（'+imageSize(original.size)+'）。');return;}
+      const f=await prepareImage(original,startPath);
+      if(startPath!==path||version!==loadVersion||!body.contains(img))throw Error('記事が切り替わったため中止しました。');
+      if(f.blob.size>=original.size&&f.w===img.naturalWidth&&f.h===img.naturalHeight){imageNote('すでに最適なサイズです（'+imageSize(original.size)+'）。');return;}
+      if(!pendingImages.has(f.path))pendingImages.set(f.path,{path:f.path,blob:f.blob,url:URL.createObjectURL(f.blob)});
+      img.width=f.w;img.height=f.h;attachImage(img,f.path,true);selectImage(img);mark();
+      imageNote('画像を軽量化しました：'+imageSize(original.size)+' → '+imageSize(f.blob.size)+'。公開すると反映されます。');
+    }catch(e){imageNote(e.message,true);}finally{imageBusy=false;}
+  }
   async function insertImages(files){
     if(!path||imageBusy||!files.length)return;
-    imageBusy=true;const startPath=path,version=loadVersion,range=savedRange?.cloneRange();let count=0;
-    imageNote('画像を読み込んでいます…');
+    imageBusy=true;const startPath=path,version=loadVersion,range=savedRange?.cloneRange();let count=0,inputBytes=0,outputBytes=0;
+    imageNote('画像を軽量化しています…');
     try{
       for(const file of files){
         const f=await prepareImage(file,startPath);
@@ -207,9 +232,9 @@
         const last=selectedImage&&count>0&&body.contains(selectedImage)?selectedImage:null;
         if(last)last.after(img);else if(anchor&&anchor!==body)anchor.after(img);else{r.collapse(false);r.insertNode(img);}
         const after=document.createRange();after.setStartAfter(img);after.collapse(true);getSelection().removeAllRanges();getSelection().addRange(after);savedRange=after.cloneRange();
-        selectImage(img);count++;mark();
+        selectImage(img);count++;inputBytes+=file.size;outputBytes+=f.blob.size;mark();
       }
-      imageNote(count+'枚の画像を挿入しました。公開すると画像も一緒に保存されます。');
+      imageNote(count+'枚の画像を挿入しました（'+imageSize(inputBytes)+' → '+imageSize(outputBytes)+'）。公開すると画像も一緒に保存されます。');
     }catch(e){imageNote((count?count+'枚を挿入済み。 ':'')+e.message,true);}finally{imageBusy=false;}
   }
   function storeSelection(){const s=getSelection();if(s?.rangeCount&&body.contains(s.getRangeAt(0).commonAncestorContainer))savedRange=s.getRangeAt(0).cloneRange();}
@@ -237,6 +262,7 @@
   $('addImage').onmousedown=e=>e.preventDefault();$('addImage').onclick=()=>{$('imageFile').click();};
   $('imageFile').onchange=()=>{const files=Array.from($('imageFile').files||[]);$('imageFile').value='';insertImages(files);};
   $('imageAlt').oninput=()=>{if(selectedImage&&body.contains(selectedImage)){selectedImage.alt=$('imageAlt').value.trim();mark();}};
+  $('compressImage').onclick=compressSelected;
   $('removeImage').onclick=()=>{if(selectedImage&&body.contains(selectedImage)){selectedImage.remove();selectImage(null);mark();imageNote('画像を本文から削除しました。');}};
   $('videoSelect').onchange=()=>refreshVideos();
   $('addVideo').onclick=()=>updateVideo(false);$('replaceVideo').onclick=()=>updateVideo(true);

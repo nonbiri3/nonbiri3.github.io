@@ -18,4 +18,4 @@ a{overflow-wrap:anywhere}.content{overflow-wrap:anywhere}.content figure{margin:
 .video-scene{display:inline-block;padding:.35em .75em;margin:.25em 0;border:1px solid var(--accent);border-radius:8px;background:#f1f5f3;color:var(--accent);text-decoration:none;font-weight:600;line-height:1.6}.video-scene:hover,.video-scene:focus-visible{background:#e1eee7;text-decoration:underline}
 
 
-.content img.article-image{display:block;max-width:100%;height:auto;margin:1.25rem auto;border-radius:5px}
+.content img.article-image{display:block;max-width:min(100%,600px);height:auto;margin:1.25rem auto;border-radius:5px}

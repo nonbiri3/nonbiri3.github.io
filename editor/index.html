@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin">
-<title>記事編集 | のんびり3</title><link rel="stylesheet" href="/editor/editor.css?v=2">
-<script src="/editor/common.js?v=2" defer></script><script src="/editor/editor.js?v=2" defer></script></head>
+<title>記事編集 | のんびり3</title><link rel="stylesheet" href="/editor/editor.css?v=3">
+<script src="/editor/common.js?v=3" defer></script><script src="/editor/editor.js?v=3" defer></script></head>
 <body><header class="top"><a class="brand" href="/editor/">のんびり3 <span>記事編集</span></a><a href="/" target="_blank" rel="noopener">公開サイト ↗</a></header>
 <main class="workspace">
 <aside class="library"><h2>記事一覧</h2><nav id="series" aria-label="シリーズ"><button data-series="dq1" class="selected">DQ I</button><button data-series="dq2">DQ II</button><button data-series="dq3">DQ III</button></nav><label class="sr" for="search">記事を検索</label><input id="search" type="search" placeholder="記事名を検索"><p id="count" class="muted"></p><div id="articles" class="articles" aria-label="記事"></div></aside>
@@ -13,8 +13,8 @@
 <label for="body">本文</label><div class="toolbar" role="toolbar" aria-label="本文の書式">
 <button data-command="formatBlock" data-value="p">段落</button><button data-command="formatBlock" data-value="h2">見出し</button><button data-command="formatBlock" data-value="h3">小見出し</button><button data-command="bold"><b>太字</b></button><button data-command="insertUnorderedList">箇条書き</button><button id="link">リンク</button><button id="addImage">画像を挿入</button><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><button data-command="undo">戻す</button><button data-command="redo">やり直す</button></div>
 <div id="body" class="body-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="記事本文" spellcheck="false"></div>
-<p class="muted">スクリーンショットをコピーして本文内で貼り付け（Ctrl+V / ⌘V）できます。動画の場面は右のパネルから挿入してください。</p>
-<div id="imageTools" class="image-tools" hidden><label for="imageAlt">選択した画像の説明（代替テキスト）</label><div class="split"><input id="imageAlt" placeholder="例：ラダトーム城の画面"><button id="removeImage" class="danger">画像を削除</button></div></div><p id="imageStatus" class="muted" role="status"></p>
+<p class="muted">スクリーンショットは本文内で貼り付け（Ctrl+V / ⌘V）すると、自動で軽量化されます。動画の場面は右のパネルから挿入してください。</p>
+<div id="imageTools" class="image-tools" hidden><label for="imageAlt">選択した画像の説明（代替テキスト）</label><div class="split"><input id="imageAlt" placeholder="例：ラダトーム城の画面"><button id="compressImage">軽量化</button><button id="removeImage" class="danger">画像を削除</button></div></div><p id="imageStatus" class="muted" role="status"></p>
 <div class="actions"><button id="preview">プレビュー</button><button id="draft">下書き保存</button><button id="publish" class="primary">公開へ進む</button></div>
 </div><p id="status" role="status"></p></section>
 <aside class="videos" id="videos"><h2>YouTube動画</h2><p class="muted">再生位置を記事の場面リンクにできます。</p><div id="videoControls" hidden>
