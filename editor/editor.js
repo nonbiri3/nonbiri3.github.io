@@ -209,7 +209,7 @@
       imageNote('画像を軽量化しました：'+imageSize(original.size)+' → '+imageSize(f.blob.size)+'。公開すると反映されます。');
     }catch(e){imageNote(e.message,true);}finally{imageBusy=false;}
   }
-  async function insertImages(files){
+  async function insertImages(files,altText="スクリーンショット"){
     if(!path||imageBusy||!files.length)return;
     imageBusy=true;const startPath=path,version=loadVersion,range=savedRange?.cloneRange();let count=0,inputBytes=0,outputBytes=0;
     imageNote('画像を軽量化しています…');
@@ -224,7 +224,7 @@
           if(used.size>=25||size+f.blob.size>50*1024*1024)throw Error('新規画像は1回の公開につき25枚・50MBまでです。');
           pendingImages.set(f.path,{path:f.path,blob:f.blob,url:URL.createObjectURL(f.blob)});
         }
-        const img=document.createElement('img');img.alt='スクリーンショット';img.width=f.w;img.height=f.h;attachImage(img,f.path,true);
+        const img=document.createElement('img');img.alt=altText;img.width=f.w;img.height=f.h;attachImage(img,f.path,true);
         // Place image after the current paragraph so captions and text remain editable.
         if(count===0&&range&&body.contains(range.commonAncestorContainer))savedRange=range;
         restoreSelection();const r=getSelection().getRangeAt(0);let anchor=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement;
@@ -237,6 +237,79 @@
       imageNote(count+'枚の画像を挿入しました（'+imageSize(inputBytes)+' → '+imageSize(outputBytes)+'）。公開すると画像も一緒に保存されます。');
     }catch(e){imageNote((count?count+'枚を挿入済み。 ':'')+e.message,true);}finally{imageBusy=false;}
   }
+  // A local source file is decoded entirely in the browser. No video data is uploaded.
+  const frameDialog=$('frameDialog'),frameVideo=document.createElement('video');
+  frameVideo.muted=true;frameVideo.preload='auto';frameVideo.playsInline=true;
+  let frameObjectURL='',frameFile=null,frameBlob=null,frameBusy=false,frameVersion=0,framePath='',frameRange=null;
+  function frameNote(s,error=false){const el=$('frameStatus');el.textContent=s;el.classList.toggle('error',error);}
+  function dropFrame(){frameBlob=null;$('frameCanvas').hidden=true;$('insertFrame').disabled=true;}
+  function releaseFrame(clearInput=true){
+    frameVersion++;frameBusy=false;dropFrame();frameVideo.pause();frameVideo.removeAttribute('src');frameVideo.load();
+    if(frameObjectURL)URL.revokeObjectURL(frameObjectURL);frameObjectURL='';frameFile=null;if(clearInput!==false)$('frameFile').value='';$('makeFrame').disabled=true;
+  }
+  function openFrame(){
+    if(!path||imageBusy||frameDialog.open)return;
+    storeSelection();framePath=path;frameRange=savedRange?.cloneRange();releaseFrame();
+    $('frameURL').value=$('videoUrl').value.trim();$('frameTime').value=$('time').value||'0:00';
+    frameNote('元動画を選択してください。静止画だけを保存します。');frameDialog.showModal();
+  }
+  function videoEvent(predicate,events,operation,timeout=15000){
+    return new Promise((resolve,reject)=>{
+      let finished=false;const ok=()=>{if(!finished&&predicate()){finish();resolve();}};
+      const fail=()=>{if(!finished){finish();reject(Error('動画を読み込めません。対応するMP4またはWebMファイルを選択してください。'));}};
+      const timer=setTimeout(()=>{if(!finished){finish();reject(Error('動画の読み込みに時間がかかっています。もう一度お試しください。'));}},timeout);
+      const finish=()=>{if(finished)return;finished=true;clearTimeout(timer);for(const e of events)frameVideo.removeEventListener(e,ok);frameVideo.removeEventListener('error',fail);};
+      for(const e of events)frameVideo.addEventListener(e,ok);frameVideo.addEventListener('error',fail);
+      try{operation?.();ok();}catch(e){finish();reject(e);}
+    });
+  }
+  async function loadFrameFile(file){
+    releaseFrame(false);if(!file)return;
+    if(!file.type.startsWith('video/')&&!/\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name)){frameNote('動画ファイルを選択してください。',true);return;}
+    frameFile=file;frameObjectURL=URL.createObjectURL(file);const v=frameVersion;
+    frameBusy=true;frameNote('動画を端末内で読み込んでいます…');
+    try{
+      await videoEvent(()=>frameVideo.readyState>=1,['loadedmetadata','durationchange'],()=>{frameVideo.src=frameObjectURL;frameVideo.load();});
+      if(v!==frameVersion||!frameDialog.open)return;
+      if(!Number.isFinite(frameVideo.duration)||frameVideo.duration<=0||!frameVideo.videoWidth)throw Error('動画の長さまたは映像を確認できません。');
+      frameBusy=false;$('makeFrame').disabled=false;
+      await generateFrame();
+    }catch(e){if(v===frameVersion)frameNote(e.message,true);}finally{if(v===frameVersion)frameBusy=false;}
+  }
+  async function generateFrame(){
+    if(frameBusy||!frameFile||!frameDialog.open)return;
+    const version=++frameVersion, timeText=$('frameTime').value;dropFrame();frameBusy=true;$('makeFrame').disabled=true;
+    try{
+      const seconds=parseTime(timeText);if(!Number.isFinite(frameVideo.duration)||seconds>=frameVideo.duration)throw Error('動画の長さは '+timecode(Math.floor(frameVideo.duration))+' です。範囲内の再生位置を指定してください。');
+      frameNote('指定時刻の静止画を生成しています…');frameVideo.pause();
+      await videoEvent(()=>!frameVideo.seeking&&frameVideo.readyState>=2&&Math.abs(frameVideo.currentTime-seconds)<.1,['seeked','loadeddata','canplay','timeupdate'],()=>{frameVideo.currentTime=seconds;});
+      if(version!==frameVersion||!frameDialog.open)return;
+      const canvas=$('frameCanvas'),scale=Math.min(1,1280/Math.max(frameVideo.videoWidth,frameVideo.videoHeight));
+      canvas.width=Math.max(1,Math.round(frameVideo.videoWidth*scale));canvas.height=Math.max(1,Math.round(frameVideo.videoHeight*scale));const context=canvas.getContext('2d');if(!context)throw Error('画像を作成できません。');
+      context.imageSmoothingQuality='high';context.drawImage(frameVideo,0,0,canvas.width,canvas.height);
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('静止画を作成できません。')),'image/png'));
+      if(version!==frameVersion||!frameDialog.open||timeText!==$('frameTime').value)return;
+      frameBlob=blob;canvas.hidden=false;$('insertFrame').disabled=false;frameNote(timecode(seconds)+' の静止画を生成しました。挿入時にWebP等で軽量化されます。');
+    }catch(e){if(version===frameVersion)frameNote(e.message,true);}finally{if(version===frameVersion){frameBusy=false;$('makeFrame').disabled=!frameFile;}}
+  }
+  $('openFrame').onmousedown=e=>e.preventDefault();$('openFrame').onclick=openFrame;$('openFrameFromVideo').onclick=openFrame;
+  $('closeFrame').onclick=()=>frameDialog.close();
+  frameDialog.addEventListener('close',releaseFrame);
+  $('frameFile').onchange=()=>{const file=$('frameFile').files?.[0];loadFrameFile(file);};
+  $('frameTime').oninput=()=>{dropFrame();if(frameFile)frameNote('時刻を変更しました。「指定時刻の画像を確認」を押してください。');};
+  $('showYouTubeFrame').onclick=()=>{
+    try{const id=videoID($('frameURL').value);if(!id)throw Error('正しいYouTube URLまたは動画IDを入力してください。');const seconds=parseTime($('frameTime').value);
+      window.open('https://www.youtube.com/watch?v='+encodeURIComponent(id)+'&t='+seconds+'s','_blank','noopener,noreferrer');
+      frameNote('指定時刻をYouTubeで開きました。スクリーンショットを撮って本文に貼り付けることもできます。');
+    }catch(e){frameNote(e.message,true);}
+  };
+  $('makeFrame').onclick=generateFrame;
+  $('insertFrame').onclick=async()=>{
+    if(!frameBlob||path!==framePath||frameBusy)return;
+    const seconds=parseTime($('frameTime').value),file=new File([frameBlob],'video-frame.png',{type:'image/png'});
+    if(frameRange&&body.contains(frameRange.commonAncestorContainer))savedRange=frameRange;
+    frameDialog.close();await insertImages([file],'動画の場面 '+timecode(seconds));
+  };
   function storeSelection(){const s=getSelection();if(s?.rangeCount&&body.contains(s.getRangeAt(0).commonAncestorContainer))savedRange=s.getRangeAt(0).cloneRange();}
   function restoreSelection(){body.focus();const s=getSelection();s.removeAllRanges();try{if(savedRange&&body.contains(savedRange.commonAncestorContainer)){s.addRange(savedRange);return;}}catch{}const r=document.createRange();r.selectNodeContents(body);r.collapse(false);s.addRange(r);}
   function addAtCursor(node){restoreSelection();const s=getSelection(),r=s.getRangeAt(0);if(r.commonAncestorContainer.parentElement?.closest('.editor-video')){r.selectNodeContents(body);r.collapse(false);}r.deleteContents();r.insertNode(node);r.setStartAfter(node);r.collapse(true);s.removeAllRanges();s.addRange(r);storeSelection();mark();}

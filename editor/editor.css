@@ -5,3 +5,5 @@
 .body-editor img.article-image{display:block;max-width:min(100%,600px);height:auto;margin:12px auto;border-radius:5px;cursor:pointer}.body-editor img.article-image.selected-image{outline:3px solid #53a67a;outline-offset:3px}.image-tools{padding:12px;background:#f5f8f5;border:1px solid var(--line);border-radius:8px;margin-top:12px}.image-tools label{margin-top:0}#imageStatus:empty{display:none}
 
 .image-tools .split{flex-wrap:wrap}.image-tools .split input{flex:1 1 180px}.image-tools .split button{flex:0 0 auto}
+
+#frameDialog{width:min(680px,95vw);height:auto;max-height:92dvh}.frame-content{padding:18px 22px;max-height:calc(92dvh - 66px);overflow:auto}.frame-content label:first-child{margin-top:0}.frame-content input[type=file]{padding:8px}.frame-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.frame-actions button{white-space:normal}.frame-content #frameCanvas{display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin:14px auto}.frame-content #frameStatus{overflow-wrap:anywhere}.frame-content h3{margin-bottom:6px}
