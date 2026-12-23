@@ -1,0 +1,57 @@
+'use strict';
+window.ArticleEditor = (() => {
+  const REPO = 'nonbiri3/nonbiri3.github.io', API = 'https://api.github.com/repos/' + REPO;
+  const PATH = /^dq[123]\/[a-z0-9-]+\/index\.html$/;
+  const KEY = 'nonbiri3-editor-draft-v1';
+  const $ = id => document.getElementById(id);
+  const parse = html => new DOMParser().parseFromString(html,'text/html');
+  const escape = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const validID = x => /^[\w-]{11}$/.test(x || '');
+  function videoID(v) {
+    v = String(v || '').trim(); if(validID(v)) return v;
+    try { const u = new URL(v); if(u.protocol !== 'https:' && u.protocol !== 'http:')return null;
+      const host=u.hostname.replace(/^www\./,''); let id;
+      if(host==='youtu.be')id=u.pathname.split('/')[1];
+      else if(['youtube.com','m.youtube.com','youtube-nocookie.com'].includes(host))id=u.searchParams.get('v') || ( /^\/(embed|shorts|live)\//.test(u.pathname) && u.pathname.split('/')[2]);
+      return validID(id) ? id : null;
+    }catch{return null;}
+  }
+  function videoMarkup(id, vertical=false) {
+    if(!validID(id))throw Error('無効な動画IDです。');
+    return '<div class="youtube-player'+(vertical?' shorts':'')+'"><iframe src="https://www.youtube-nocookie.com/embed/'+id+'" title="YouTube動画プレーヤー" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>';
+  }
+  function timecode(seconds) {const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60,s=seconds%60;return (h?h+':'+String(m).padStart(2,'0'):String(m))+':'+String(s).padStart(2,'0');}
+  function parseTime(str){const p=String(str).trim().split(':');if(!p.length||p.length>3||p.some(x=>!/^\d+$/.test(x)))throw Error('再生位置を 1:23 または 83 の形式で入力してください。');if(p.slice(1).some(x=>Number(x)>=60))throw Error('分・秒の値は60未満にしてください。');const n=p.reduce((a,x)=>a*60+Number(x),0);if(!Number.isSafeInteger(n)||n<0||n>86400)throw Error('再生位置が範囲外です。');return n;}
+  function sourceHTML(doc){return '<!doctype html>\n'+doc.documentElement.outerHTML+'\n';}
+  function updateArticle(original, title, description, content) {
+    const doc=parse(original),h=doc.querySelector('article h1'),body=doc.querySelector('article .content');if(!h||!body)throw Error('記事の形式を確認できません。');
+    const old=h.textContent;
+    if(title!==old){
+      h.textContent=title;
+      doc.title=doc.title.startsWith(old)?title+doc.title.slice(old.length):title+'｜のんびり3';
+      const og=doc.querySelector('meta[property="og:title"]');if(og)og.content=og.content.startsWith(old)?title+og.content.slice(old.length):title;
+      for(const node of doc.querySelectorAll('script[type="application/ld+json"]')){try{const data=JSON.parse(node.textContent);if(data['@type']==='BreadcrumbList'){const list=data.itemListElement;if(list?.length){list[list.length-1].name=title;node.textContent=JSON.stringify(data).replace(/</g,'\\u003c');}}}catch{}}
+    }
+    for(const meta of doc.querySelectorAll('meta[name="description"],meta[property="og:description"]'))meta.content=description;
+    body.innerHTML=content;
+    const scene=body.querySelector('.video-scene');
+    if(scene&&!doc.querySelector('script[src="/assets/article-player.js"]')){const script=doc.createElement('script');script.src='/assets/article-player.js';script.defer=true;doc.head.append(script);}
+    return sourceHTML(doc);
+  }
+  async function github(endpoint,token='',options={}) {
+    const headers={Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    if(token)headers.Authorization='Bearer '+token;
+    if(options.body)headers['Content-Type']='application/json';
+    const response=await fetch(API+endpoint,{method:options.method||'GET',headers,cache:'no-store',credentials:'omit',redirect:'error',...(options.body?{body:JSON.stringify(options.body)}:{})});
+    const result=await response.json();
+    if(!response.ok)throw Error('GitHub API '+response.status+'：'+(response.status===401?'認証情報を確認してください。':response.status===403?'トークンの権限・有効期限またはAPI制限を確認してください。':response.status===409||response.status===422?'変更の競合または入力内容を確認してください。':result.message||'通信エラー'));
+    return result;
+  }
+  async function getFile(path,ref='main',token=''){
+    const x=await github('/contents/'+path+'?ref='+encodeURIComponent(ref),token);
+    if(x.type!=='file'||x.encoding!=='base64')throw Error('ファイルを読み込めません。');
+    const bytes=Uint8Array.from(atob(x.content.replace(/\s/g,'')),c=>c.charCodeAt(0));return {sha:x.sha,html:new TextDecoder().decode(bytes)};
+  }
+  function readDraft(){try{const d=JSON.parse(sessionStorage.getItem(KEY));return d&&PATH.test(d.path)&&typeof d.original==='string'&&typeof d.content==='string'&&typeof d.title==='string'?d:null;}catch{return null;}}
+  return {REPO,API,PATH,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft};
+})();

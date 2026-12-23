@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>記事編集 | のんびり3</title><link rel="stylesheet" href="/editor/editor.css">
+<script src="/editor/common.js" defer></script><script src="/editor/editor.js" defer></script></head>
+<body><header class="top"><a class="brand" href="/editor/">のんびり3 <span>記事編集</span></a><a href="/" target="_blank" rel="noopener">公開サイト ↗</a></header>
+<main class="workspace">
+<aside class="library"><h2>記事一覧</h2><nav id="series" aria-label="シリーズ"><button data-series="dq1" class="selected">DQ I</button><button data-series="dq2">DQ II</button><button data-series="dq3">DQ III</button></nav><label class="sr" for="search">記事を検索</label><input id="search" type="search" placeholder="記事名を検索"><p id="count" class="muted"></p><div id="articles" class="articles" aria-label="記事"></div></aside>
+<section class="writing"><div id="empty" class="empty"><h1>編集する記事を選んでください</h1><p>左の記事一覧から記事を開くと、タイトル・本文・動画を編集できます。</p></div>
+<div id="work" hidden><div class="article-head"><div><p id="path" class="muted"></p><h1>記事を編集</h1></div><div class="head-links"><a id="public" target="_blank" rel="noopener">公開ページ ↗</a><button id="reloadArticle">最新版を開く</button></div></div>
+<label for="title">タイトル</label><input id="title" maxlength="200">
+<label for="description">検索結果向けの説明文</label><textarea id="description" rows="2" maxlength="400"></textarea>
+<label for="body">本文</label><div class="toolbar" role="toolbar" aria-label="本文の書式">
+<button data-command="formatBlock" data-value="p">段落</button><button data-command="formatBlock" data-value="h2">見出し</button><button data-command="formatBlock" data-value="h3">小見出し</button><button data-command="bold"><b>太字</b></button><button data-command="insertUnorderedList">箇条書き</button><button id="link">リンク</button><button data-command="undo">戻す</button><button data-command="redo">やり直す</button></div>
+<div id="body" class="body-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="記事本文" spellcheck="false"></div>
+<p class="muted">動画の場面を入れたい位置にカーソルを置いて、右の動画パネルから挿入してください。</p>
+<div class="actions"><button id="preview">プレビュー</button><button id="draft">下書き保存</button><button id="publish" class="primary">公開へ進む</button></div>
+</div><p id="status" role="status"></p></section>
+<aside class="videos" id="videos"><h2>YouTube動画</h2><p class="muted">再生位置を記事の場面リンクにできます。</p><div id="videoControls" hidden>
+<label for="videoSelect">記事内の動画</label><select id="videoSelect"></select><div id="playerBox" class="player"><p>動画を選択すると表示されます</p></div>
+<div class="setting"><label for="videoUrl">YouTubeのURLまたは動画ID</label><input id="videoUrl" placeholder="https://youtu.be/…"><div class="split"><button id="addVideo">先頭に追加</button><button id="replaceVideo">選択動画を変更</button></div><label class="check"><input type="checkbox" id="vertical"> 縦長（Shorts）</label><button id="removeVideo" class="danger">選択動画を削除</button></div>
+<div class="setting"><h3>場面リンクを挿入</h3><label for="time">再生位置（分:秒 または秒数）</label><div class="split"><input id="time" value="0:00" inputmode="text"><button id="capture">現在時刻を取得</button></div><label for="sceneLabel">場面の説明（任意）</label><input id="sceneLabel" placeholder="例：ボス戦開始"><button id="insertScene" class="primary full">本文に場面リンクを挿入</button><button id="insertEmbed" class="full secondary">この時刻から再生する動画を挿入</button><p id="videoStatus" role="status" class="muted"></p></div></div>
+</aside></main>
+<dialog id="previewDialog"><div class="dialog-head"><h2>公開プレビュー</h2><button id="closePreview">閉じる</button></div><iframe id="previewFrame" title="公開プレビュー" sandbox=""></iframe></dialog>
+</body></html>
