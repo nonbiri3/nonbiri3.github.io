@@ -32,11 +32,40 @@
     }
     if(count!==1)throw Error('関連リンクの更新を確認できません：'+file);return sourceHTML(doc);
   }
-  $('save').onclick=async()=>{
+  // Browser-managed credentials only: never put credentials in a draft, storage, URL or Git commit.
+  const pmSupported=typeof window.PasswordCredential==='function'&&!!navigator.credentials;
+  const tokenPattern=/^github_pat_[A-Za-z0-9_]+$/;
+  const credentialNote=(s,error=false)=>{const el=$('credentialStatus');el.textContent=s;el.classList.toggle('error',error);};
+  $('rememberOption').hidden=!pmSupported||typeof navigator.credentials?.store!=='function';
+  $('useSavedToken').hidden=!pmSupported||typeof navigator.credentials?.get!=='function';
+  $('useSavedToken').onclick=async()=>{
+    if(!pmSupported||$('save').disabled)return;
+    $('useSavedToken').disabled=true;
+    try{
+      const credential=await navigator.credentials.get({password:true,mediation:'required'});
+      if(!credential){credentialNote('保存済みのトークンが見つかりません。初回は入力して保存してください。');return;}
+      if(credential.type!=='password'||credential.id!=='nonbiri3'||!tokenPattern.test(credential.password||'')){credentialNote('nonbiri3 用の Fine-grained token を選択してください。',true);return;}
+      $('token').value=credential.password;credentialNote('保存済みトークンを入力しました。内容を確認して公開してください。');
+    }catch{credentialNote('パスワードマネージャーから取得できません。ブラウザの自動入力または手動入力を使ってください。',true);}
+    finally{$('useSavedToken').disabled=false;}
+  };
+  async function saveBrowserCredential(token){
+    if(!pmSupported||typeof navigator.credentials.store!=='function')return;
+    try{
+      await navigator.credentials.store(new PasswordCredential({id:'nonbiri3',name:'のんびり3 記事編集',password:token}));
+      // Ask for mediation on API retrieval rather than permitting silent access.
+      if(typeof navigator.credentials.preventSilentAccess==='function')await navigator.credentials.preventSilentAccess().catch(()=>{});
+      credentialNote('ブラウザの保存確認に従ってください。次回から自動入力または保存済みトークンを選択できます。');
+    }catch{credentialNote('GitHubへの公開は成功しましたが、ブラウザへの保存はできませんでした。自動入力の設定を確認してください。',true);}
+  }
+  $('publishForm').addEventListener('submit',async(event)=>{
+    event.preventDefault();
+    if($('save').disabled)return;
     if(!$('confirm').checked){message('公開の確認にチェックを入れてください。',true);return;}
     let token=$('token').value.trim();
-    if(!/^github_pat_[A-Za-z0-9_]+$/.test(token)){message('Fine-grained personal access token を入力してください。',true);return;}
-    $('token').value='';$('save').disabled=true;$('copy').disabled=true;
+    if(!tokenPattern.test(token)){message('Fine-grained personal access token を入力してください。',true);return;}
+    const remember=pmSupported&&$('rememberToken').checked;
+    $('token').value='';$('save').disabled=true;$('copy').disabled=true;$('useSavedToken').disabled=true;$('rememberToken').disabled=true;credentialNote('');
     try{
       message('GitHub上の最新版を確認しています…');
       const ref=await github('/git/ref/heads/main',token),head=ref.object.sha;
@@ -65,6 +94,7 @@
       sessionStorage.removeItem(A.KEY);await A.clearImages(d).catch(()=>{});
       message('GitHubへの保存が完了しました。公開サイトへの反映には数分かかることがあります。');
       $('commitLink').href='https://github.com/'+A.REPO+'/commit/'+next.sha;$('commitLink').hidden=false;$('confirm').disabled=true;$('token').disabled=true;
-    }catch(e){message(e.message+'\nGitHubの変更履歴を確認してから再実行してください。',true);$('save').disabled=false;$('copy').disabled=manualDisabled;}finally{token='';}
-  };
+      if(remember)await saveBrowserCredential(token);
+    }catch(e){message(e.message+'\nGitHubの変更履歴を確認してから再実行してください。',true);$('save').disabled=false;$('copy').disabled=manualDisabled;$('useSavedToken').disabled=false;$('rememberToken').disabled=false;}finally{token='';}
+  });
 })();
