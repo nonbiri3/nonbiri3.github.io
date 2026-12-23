@@ -53,5 +53,29 @@ window.ArticleEditor = (() => {
     const bytes=Uint8Array.from(atob(x.content.replace(/\s/g,'')),c=>c.charCodeAt(0));return {sha:x.sha,html:new TextDecoder().decode(bytes)};
   }
   function readDraft(){try{const d=JSON.parse(sessionStorage.getItem(KEY));return d&&PATH.test(d.path)&&typeof d.original==='string'&&typeof d.content==='string'&&typeof d.title==='string'?d:null;}catch{return null;}}
-  return {REPO,API,PATH,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft};
+  const IMAGE_PATH=/^\/assets\/article-images\/dq[123]\/[a-z0-9-]+\/[a-f0-9]{64}\.(png|webp|jpg)$/;
+  const validAsset=p=>typeof p==='string'&&IMAGE_PATH.test(p);
+  function imagePaths(content){return [...new Set(Array.from(parse(content).querySelectorAll('img')).map(img=>img.getAttribute('src')).filter(validAsset))];}
+  let dbPromise;
+  function imageDB(){
+    if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const q=indexedDB.open('nonbiri3-editor-images-v1',1);q.onupgradeneeded=()=>q.result.createObjectStore('drafts');q.onsuccess=()=>resolve(q.result);q.onerror=()=>{dbPromise=null;reject(Error('画像の下書きを保存できません。ブラウザのストレージ設定を確認してください。'));};});
+    return dbPromise;
+  }
+  async function imageRequest(mode, action){const db=await imageDB();return new Promise((resolve,reject)=>{const tx=db.transaction('drafts',mode),q=action(tx.objectStore('drafts'));tx.oncomplete=()=>resolve(q.result);tx.onabort=tx.onerror=()=>reject(Error('画像の下書きの読み書きに失敗しました。'));});}
+  async function loadImages(d){
+    if(!d?.imageDraftId)return [];
+    const record=await imageRequest('readonly',s=>s.get(d.imageDraftId));
+    if(!record||!Array.isArray(record.files))throw Error('下書き画像が見つかりません。画像を貼り付け直してください。');
+    return record.files;
+  }
+  async function clearImages(d){if(d?.imageDraftId)await imageRequest('readwrite',s=>s.delete(d.imageDraftId));}
+  async function saveDraft(d,files){
+    const prev=readDraft();
+    if(files.length){d.imageDraftId=crypto.randomUUID();d.images=files.map(f=>f.path);await imageRequest('readwrite',s=>s.put({files,created:Date.now()},d.imageDraftId));}
+    try{sessionStorage.setItem(KEY,JSON.stringify(d));}catch(e){await clearImages(d).catch(()=>{});throw Error('下書きの保存容量を超えました。');}
+    if(prev?.imageDraftId&&prev.imageDraftId!==d.imageDraftId)await clearImages(prev).catch(()=>{});
+  }
+  function dataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('画像を読み込めません。'));r.readAsDataURL(blob);});}
+  async function assetHash(blob){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}
+  return {REPO,API,PATH,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft,validAsset,imagePaths,loadImages,clearImages,saveDraft,dataURL,assetHash};
 })();

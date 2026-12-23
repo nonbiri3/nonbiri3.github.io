@@ -10,10 +10,16 @@
   try{generated=A.updateArticle(d.original,d.title,d.description,d.content);}catch(e){$('summary').textContent=e.message;return;}
   const neighbors=Array.from(new Set(Array.from(oldDoc.querySelectorAll('.article-nav a')).map(a=>{try{const u=new URL(a.getAttribute('href'),location.origin);const p=u.pathname.slice(1)+'index.html';return u.origin===location.origin&&A.PATH.test(p)&&p.startsWith(series+'/')&&p!==d.path?p:null;}catch{return null;}}).filter(Boolean)));
   const paths=titleChanged?[d.path,series+'/index.html',...neighbors]:[d.path];
+  const imagePaths=Array.isArray(d.images)?[...new Set(d.images)]:[];
+  const imagePrefix='/assets/article-images/'+d.path.replace(/index\.html$/,'');
+  const referenced=new Set(A.imagePaths(d.content));
+  if(imagePaths.some(p=>!A.validAsset(p)||!p.startsWith(imagePrefix)||!referenced.has(p))){$('summary').textContent='画像の保存先を確認できません。編集画面で下書きを作り直してください。';return;}
+  const manualDisabled=titleChanged||imagePaths.length>0;
   $('summary').textContent=d.title;
   for(const p of paths){const li=document.createElement('li');li.textContent=p;$('changedFiles').append(li);}
+  for(const p of imagePaths){const li=document.createElement('li');li.textContent=p.slice(1);$('changedFiles').append(li);}
   $('publishControls').hidden=false;$('githubEdit').href='https://github.com/'+A.REPO+'/edit/main/'+d.path;
-  if(titleChanged){$('copy').disabled=true;$('githubEdit').hidden=true;$('manualNote').textContent='タイトル変更時は一覧と前後の記事も同時に更新するため、トークンによる保存を使用してください。';}
+  if(manualDisabled){$('copy').disabled=true;$('githubEdit').hidden=true;$('manualNote').textContent=imagePaths.length?'新しい画像は記事と一緒に保存する必要があるため、トークンによる保存を使用してください。':'タイトル変更時は一覧と前後の記事も同時に更新するため、トークンによる保存を使用してください。';}
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(generated);$('manualNote').textContent='HTMLをコピーしました。GitHubの編集画面で既存の内容全体を置き換えてコミットしてください。';}catch{$('manualNote').textContent='コピーできませんでした。トークンによる保存をご利用ください。';}};
   function message(s,error=false){status.textContent=s;status.classList.toggle('error',error);}
   function updateLinks(html,file){
@@ -39,13 +45,26 @@
       const commit=await github('/git/commits/'+head,token);
       const entries=[{path:d.path,mode:'100644',type:'blob',content:generated}];
       if(titleChanged){for(const p of paths.slice(1)){const file=await getFile(p,head,token);entries.push({path:p,mode:'100644',type:'blob',content:updateLinks(file.html,p)});}}
+      if(imagePaths.length){
+        message('画像の下書きを確認しています…');
+        const files=await A.loadImages(d),map=new Map(files.map(f=>[f.path,f.blob]));
+        for(let i=0;i<imagePaths.length;i++){
+          const p=imagePaths[i],blob=map.get(p);
+          if(!(blob instanceof Blob)||!['image/png','image/webp','image/jpeg'].includes(blob.type)||blob.size>4*1024*1024)throw Error('画像データを確認できません：'+p);
+          const hash=await A.assetHash(blob);if(!p.endsWith('/'+hash+'.'+(blob.type==='image/webp'?'webp':blob.type==='image/jpeg'?'jpg':'png')))throw Error('画像データの整合性を確認できません。');
+          message('画像を保存しています（'+(i+1)+' / '+imagePaths.length+'）…');
+          const content=(await A.dataURL(blob)).split(',')[1];
+          const created=await github('/git/blobs',token,{method:'POST',body:{content,encoding:'base64'}});
+          entries.push({path:p.slice(1),mode:'100644',type:'blob',sha:created.sha});
+        }
+      }
       message('変更をコミットしています…');
       const tree=await github('/git/trees',token,{method:'POST',body:{base_tree:commit.tree.sha,tree:entries}});
       const next=await github('/git/commits',token,{method:'POST',body:{message:'記事を更新: '+d.title,tree:tree.sha,parents:[head]}});
       await github('/git/refs/heads/main',token,{method:'PATCH',body:{sha:next.sha,force:false}});
-      sessionStorage.removeItem(A.KEY);
+      sessionStorage.removeItem(A.KEY);await A.clearImages(d).catch(()=>{});
       message('GitHubへの保存が完了しました。公開サイトへの反映には数分かかることがあります。');
       $('commitLink').href='https://github.com/'+A.REPO+'/commit/'+next.sha;$('commitLink').hidden=false;$('confirm').disabled=true;$('token').disabled=true;
-    }catch(e){message(e.message+'\nGitHubの変更履歴を確認してから再実行してください。',true);$('save').disabled=false;$('copy').disabled=titleChanged;}finally{token='';}
+    }catch(e){message(e.message+'\nGitHubの変更履歴を確認してから再実行してください。',true);$('save').disabled=false;$('copy').disabled=manualDisabled;}finally{token='';}
   };
 })();

@@ -3,6 +3,7 @@
   const A=ArticleEditor, {$,parse,escape,videoID,validID,videoMarkup,timecode,parseTime}=A;
   const body=$('body'), list=$('articles'), status=$('status'), vstatus=$('videoStatus');
   let series='dq1', items=[], path='', original='', baseBody='', originalTitle='', originalDesc='', slots=new Map(), slotNum=0, savedRange=null, dirty=false, suppress=false, player=null, activeVideo='', loadVersion=0, listVersion=0, playerVersion=0, apiPromise=null;
+  let pendingImages=new Map(), selectedImage=null, imageBusy=false;
   const setStatus=(s,error=false)=>{status.textContent=s;status.classList.toggle('error',error);};
   const setVideoStatus=(s,error=false)=>{vstatus.textContent=s;vstatus.classList.toggle('error',error);};
   const mark=()=>{if(!suppress){dirty=true;setStatus('未保存の変更があります。');}};
@@ -25,10 +26,28 @@
     for(const x of found){const b=document.createElement('button');b.textContent=x.title;b.classList.toggle('active',x.path===path);b.onclick=()=>openArticle(x.path);list.append(b);}
   }
   function safeHref(s){try{const u=new URL(s,location.origin);return ['https:','http:','mailto:'].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}
+  function resetImages(files=[]){
+    for(const f of pendingImages.values())URL.revokeObjectURL(f.url);pendingImages.clear();selectedImage=null;$('imageTools').hidden=true;$('imageStatus').textContent='';
+    for(const f of files)if(A.validAsset(f.path)&&f.blob instanceof Blob)pendingImages.set(f.path,{...f,url:URL.createObjectURL(f.blob)});
+  }
+  function attachImage(img,asset,editing){
+    const alt=img.getAttribute('alt')||'スクリーンショット',w=Number(img.getAttribute('width')),h=Number(img.getAttribute('height'));
+    for(const attr of Array.from(img.attributes))img.removeAttribute(attr.name);
+    img.className='article-image';img.alt=alt.slice(0,300);
+    if(Number.isInteger(w)&&w>0&&w<=8192)img.width=w;
+    if(Number.isInteger(h)&&h>0&&h<=8192)img.height=h;
+    img.loading='lazy';img.decoding='async';
+    if(editing){img.dataset.asset=asset;img.src=pendingImages.get(asset)?.url||asset;img.draggable=false;}else img.src=asset;
+  }
+  function imageAsset(img){const p=img.dataset.asset||img.getAttribute('src');return A.validAsset(p)?p:null;}
   const allowedTags=new Set('P BR DIV SPAN H1 H2 H3 H4 H5 H6 UL OL LI BLOCKQUOTE PRE CODE B STRONG I EM U S DEL INS SUB SUP A TABLE CAPTION THEAD TBODY TFOOT TR TD TH COLGROUP COL FIGURE FIGCAPTION HR DL DT DD MARK SMALL DETAILS SUMMARY'.split(' '));
   function sanitize(root, keepSlots=false){
     for(const el of Array.from(root.querySelectorAll('*'))){
       if(!root.contains(el))continue;
+      if(el.tagName==='IMG'){
+        const asset=imageAsset(el);if(!asset){el.remove();continue;}
+        attachImage(el,asset,keepSlots==='edit');continue;
+      }
       if(keepSlots&&el.classList.contains('editor-video')&&slots.has(el.dataset.slot)){
         const id=el.dataset.slot;for(const a of Array.from(el.attributes))el.removeAttribute(a.name);
         el.className='editor-video';el.dataset.slot=id;el.setAttribute('contenteditable','false');el.textContent='▶ YouTube動画 · '+slots.get(id).video;continue;
@@ -73,7 +92,7 @@
       frame.setAttribute('src','https://www.youtube-nocookie.com/embed/'+id+(start&&/^\d+$/.test(start)?'?start='+start:''));
       wrapper.replaceWith(makeSlot(id,player.classList.contains('shorts'),safe.outerHTML));
     }
-    sanitize(tmp.content,true);body.replaceChildren(tmp.content.cloneNode(true));refreshVideos();
+    sanitize(tmp.content,'edit');body.replaceChildren(tmp.content.cloneNode(true));refreshVideos();
   }
   function currentSlots(){return Array.from(body.querySelectorAll('.editor-video[data-slot]')).map(n=>({node:n,key:n.dataset.slot,...slots.get(n.dataset.slot)})).filter(x=>validID(x.video));}
   function refreshVideos(preferred=''){
@@ -116,21 +135,21 @@
     const version=++loadVersion;setStatus('記事を読み込み中…');$('work').inert=true;
     try{
       const stored=restore?A.readDraft():null;
-      let html;
-      if(stored&&stored.path===p)html=stored.original;
+      let html, draftImages=[];
+      if(stored&&stored.path===p){html=stored.original;draftImages=await A.loadImages(stored);}
       else {
         // Read the repository first so publish conflict detection compares exact source bytes.
         try{html=(await A.getFile(p)).html;}catch{const r=await fetch('/'+p,{cache:'no-store'});if(!r.ok)throw Error('記事を読み込めません。');html=await r.text();}
       }
       if(version!==loadVersion)return;
-      path=p;original=html;activeVideo='';renderArticle(html,stored&&stored.path===p?stored:null);history.replaceState(null,'','/editor/?article='+encodeURIComponent(p));
+      path=p;original=html;activeVideo='';resetImages(draftImages);renderArticle(html,stored&&stored.path===p?stored:null);history.replaceState(null,'','/editor/?article='+encodeURIComponent(p));
       if(stored&&stored.path===p){body.dataset.initial='';dirty=true;}
     }catch(e){if(version===loadVersion)setStatus(e.message,true);}finally{if(version===loadVersion)$('work').inert=false;}
   }
   function getContent(){
     // Preserve untouched body exactly, including the source's original embeds.
     if(body.innerHTML===body.dataset.initial&&body.dataset.initial!=='')return baseBody;
-    const tmp=document.createElement('template');tmp.innerHTML=body.innerHTML;sanitize(tmp.content,true);
+    const tmp=document.createElement('template');tmp.innerHTML=body.innerHTML;sanitize(tmp.content,'save');
     for(const el of Array.from(tmp.content.querySelectorAll('.editor-video[data-slot]'))){const slot=slots.get(el.dataset.slot);if(!slot)throw Error('動画ブロックを確認できません。');const t=document.createElement('template');t.innerHTML=slot.markup;el.replaceWith(t.content);}
     return tmp.innerHTML;
   }
@@ -141,7 +160,58 @@
     for(const scene of doc.querySelectorAll('a.video-scene'))if(!ids.has(scene.dataset.videoId))throw Error('場面リンクの動画が記事内にありません。リンクを削除するか動画を追加してください。');
     return {path,original,title,description,content,oldTitle:originalTitle,generated:A.updateArticle(original,title,description,content)};
   }
-  function persist(d){sessionStorage.setItem(A.KEY,JSON.stringify(d));}
+  function filesFor(d){return A.imagePaths(d.content).filter(p=>pendingImages.has(p)).map(p=>({path:p,blob:pendingImages.get(p).blob}));}
+  async function persist(d){await A.saveDraft(d,filesFor(d));}
+  function imageNote(text,error=false){const el=$('imageStatus');el.textContent=text;el.classList.toggle('error',error);}
+  function selectImage(img){
+    if(selectedImage)selectedImage.classList.remove('selected-image');selectedImage=img&&body.contains(img)?img:null;
+    $('imageTools').hidden=!selectedImage;
+    if(selectedImage){selectedImage.classList.add('selected-image');$('imageAlt').value=selectedImage.alt;}
+  }
+  async function prepareImage(file,articlePath){
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>30*1024*1024)throw Error('PNG・JPEG・WebP（30MB以下）の画像を選んでください。');
+    const img=await createImageBitmap(file);try{
+      if(img.width*img.height>60000000)throw Error('画像が大きすぎます。');
+      const scale=Math.min(1,2560/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+      const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');if(!ctx)throw Error('画像の変換に失敗しました。');ctx.drawImage(img,0,0,w,h);
+      const encode=(type,quality)=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('画像の変換に失敗しました。')),type,quality));
+      let blob=await encode('image/png');
+      if(blob.size>2*1024*1024||file.type==='image/jpeg')blob=await encode('image/webp',0.94);
+      if(blob.size>4*1024*1024)blob=await encode('image/webp',0.82);
+      if(blob.size>4*1024*1024)throw Error('画像を4MB以下に縮小できませんでした。');
+      const ext=blob.type==='image/webp'?'webp':blob.type==='image/jpeg'?'jpg':'png';
+      const id=await A.assetHash(blob),asset='/assets/article-images/'+articlePath.replace(/index\.html$/,'')+id+'.'+ext;
+      return {path:asset,blob,w,h};
+    }finally{img.close();}
+  }
+  async function insertImages(files){
+    if(!path||imageBusy||!files.length)return;
+    imageBusy=true;const startPath=path,version=loadVersion,range=savedRange?.cloneRange();let count=0;
+    imageNote('画像を読み込んでいます…');
+    try{
+      for(const file of files){
+        const f=await prepareImage(file,startPath);
+        if(path!==startPath||version!==loadVersion)throw Error('記事が切り替わったため画像の挿入を中止しました。');
+        if(!pendingImages.has(f.path)){
+          // Count only draft files actually referenced by the current article.
+          const used=new Set(Array.from(body.querySelectorAll('img[data-asset]')).map(imageAsset));
+          const size=[...pendingImages.values()].filter(x=>used.has(x.path)).reduce((a,x)=>a+x.blob.size,0);
+          if(used.size>=25||size+f.blob.size>50*1024*1024)throw Error('新規画像は1回の公開につき25枚・50MBまでです。');
+          pendingImages.set(f.path,{path:f.path,blob:f.blob,url:URL.createObjectURL(f.blob)});
+        }
+        const img=document.createElement('img');img.alt='スクリーンショット';img.width=f.w;img.height=f.h;attachImage(img,f.path,true);
+        // Place image after the current paragraph so captions and text remain editable.
+        if(count===0&&range&&body.contains(range.commonAncestorContainer))savedRange=range;
+        restoreSelection();const r=getSelection().getRangeAt(0);let anchor=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement;
+        while(anchor&&anchor!==body&&anchor.parentElement!==body)anchor=anchor.parentElement;
+        const last=selectedImage&&count>0&&body.contains(selectedImage)?selectedImage:null;
+        if(last)last.after(img);else if(anchor&&anchor!==body)anchor.after(img);else{r.collapse(false);r.insertNode(img);}
+        const after=document.createRange();after.setStartAfter(img);after.collapse(true);getSelection().removeAllRanges();getSelection().addRange(after);savedRange=after.cloneRange();
+        selectImage(img);count++;mark();
+      }
+      imageNote(count+'枚の画像を挿入しました。公開すると画像も一緒に保存されます。');
+    }catch(e){imageNote((count?count+'枚を挿入済み。 ':'')+e.message,true);}finally{imageBusy=false;}
+  }
   function storeSelection(){const s=getSelection();if(s?.rangeCount&&body.contains(s.getRangeAt(0).commonAncestorContainer))savedRange=s.getRangeAt(0).cloneRange();}
   function restoreSelection(){body.focus();const s=getSelection();s.removeAllRanges();try{if(savedRange&&body.contains(savedRange.commonAncestorContainer)){s.addRange(savedRange);return;}}catch{}const r=document.createRange();r.selectNodeContents(body);r.collapse(false);s.addRange(r);}
   function addAtCursor(node){restoreSelection();const s=getSelection(),r=s.getRangeAt(0);if(r.commonAncestorContainer.parentElement?.closest('.editor-video')){r.selectNodeContents(body);r.collapse(false);}r.deleteContents();r.insertNode(node);r.setStartAfter(node);r.collapse(true);s.removeAllRanges();s.addRange(r);storeSelection();mark();}
@@ -155,22 +225,29 @@
   $('series').addEventListener('click',e=>{const next=e.target.closest('button')?.dataset.series;if(next&&next!==series)loadList(next);});
   $('search').addEventListener('input',renderList);
   $('title').addEventListener('input',mark);$('description').addEventListener('input',mark);body.addEventListener('input',()=>{mark();const id=chosen()?.key; if(!currentSlots().some(v=>v.key===id))refreshVideos();});
-  body.addEventListener('click',e=>{const v=e.target.closest('.editor-video');if(v){$('videoSelect').value=v.dataset.slot;refreshVideos();}if(e.target.closest('a'))e.preventDefault();});
-  body.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));mark();});
+  body.addEventListener('click',e=>{selectImage(e.target.tagName==='IMG'?e.target:null);const v=e.target.closest('.editor-video');if(v){$('videoSelect').value=v.dataset.slot;refreshVideos();}if(e.target.closest('a'))e.preventDefault();});
+  body.addEventListener('paste',e=>{e.preventDefault();storeSelection();let files=Array.from(e.clipboardData?.items||[]).filter(x=>x.kind==='file'&&x.type.startsWith('image/')).map(x=>x.getAsFile()).filter(Boolean);if(!files.length)files=Array.from(e.clipboardData?.files||[]).filter(f=>f.type.startsWith('image/'));
+    if(files.length){insertImages(files);return;}
+    document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));mark();
+  });
   body.addEventListener('drop',e=>e.preventDefault());
   document.addEventListener('selectionchange',storeSelection);
   for(const b of document.querySelectorAll('[data-command]')){b.onmousedown=e=>e.preventDefault();b.onclick=()=>{restoreSelection();document.execCommand(b.dataset.command,false,b.dataset.value||null);storeSelection();mark();};}
   $('link').onmousedown=e=>e.preventDefault();$('link').onclick=()=>{const url=prompt('リンク先URLを入力してください。');if(!url)return;if(!safeHref(url)){setStatus('このURLは使用できません。',true);return;}restoreSelection();if(getSelection().isCollapsed){const a=document.createElement('a');a.href=url;a.textContent=url;addAtCursor(a);}else{document.execCommand('createLink',false,url);mark();}};
+  $('addImage').onmousedown=e=>e.preventDefault();$('addImage').onclick=()=>{$('imageFile').click();};
+  $('imageFile').onchange=()=>{const files=Array.from($('imageFile').files||[]);$('imageFile').value='';insertImages(files);};
+  $('imageAlt').oninput=()=>{if(selectedImage&&body.contains(selectedImage)){selectedImage.alt=$('imageAlt').value.trim();mark();}};
+  $('removeImage').onclick=()=>{if(selectedImage&&body.contains(selectedImage)){selectedImage.remove();selectImage(null);mark();imageNote('画像を本文から削除しました。');}};
   $('videoSelect').onchange=()=>refreshVideos();
   $('addVideo').onclick=()=>updateVideo(false);$('replaceVideo').onclick=()=>updateVideo(true);
   $('removeVideo').onclick=()=>{const v=chosen();if(!v||!confirm('選択した動画を記事から削除しますか？'))return;if(Array.from(body.querySelectorAll('.video-scene')).some(s=>s.dataset.videoId===v.video)&&!currentSlots().some(s=>s.key!==v.key&&s.video===v.video)){if(!confirm('この動画の場面リンクも削除しますか？'))return;for(const s of body.querySelectorAll('.video-scene'))if(s.dataset.videoId===v.video)s.remove();}v.node.remove();refreshVideos();mark();};
   $('capture').onclick=()=>{try{const n=Math.floor(player.getCurrentTime());if(!Number.isFinite(n))throw Error();$('time').value=timecode(n);setVideoStatus('時刻を取得しました。');}catch{setVideoStatus('動画を再生するか、時刻を手入力してください。',true);}};
   $('insertScene').onclick=()=>{try{const v=chosen();if(!v)throw Error('動画を選択してください。');const t=parseTime($('time').value);const a=document.createElement('a');a.className='video-scene';a.dataset.videoId=v.video;a.dataset.seconds=String(t);a.href='https://www.youtube.com/watch?v='+v.video+'&t='+t+'s';a.textContent='▶ '+timecode(t)+($('sceneLabel').value.trim()?' '+$('sceneLabel').value.trim():'');addAtCursor(a);setVideoStatus('場面リンクを本文に挿入しました。');}catch(e){setVideoStatus(e.message,true);}};
-  $('reloadArticle').onclick=()=>{if(!path||!confirm('現在の編集内容と、このタブに保存した下書きを破棄して最新版を読み込みますか？'))return;const d=A.readDraft();if(d?.path===path)sessionStorage.removeItem(A.KEY);dirty=false;openArticle(path);};
+  $('reloadArticle').onclick=()=>{if(!path||!confirm('現在の編集内容と、このタブに保存した下書きを破棄して最新版を読み込みますか？'))return;const d=A.readDraft();if(d?.path===path){sessionStorage.removeItem(A.KEY);A.clearImages(d).catch(()=>{});}dirty=false;openArticle(path);};
   $('insertEmbed').onclick=()=>{try{const v=chosen();if(!v)throw Error('動画を選択してください。');const t=parseTime($('time').value);const markup=videoMarkup(v.video,v.vertical).replace('/embed/'+v.video+'"','/embed/'+v.video+'?start='+t+'"');const node=makeSlot(v.video,v.vertical,markup);restoreSelection();const r=getSelection().getRangeAt(0);let anchor=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement;while(anchor&&anchor.parentElement!==body&&anchor!==body)anchor=anchor.parentElement;if(anchor&&anchor!==body)anchor.after(node);else body.append(node);refreshVideos(node.dataset.slot);mark();setVideoStatus('指定時刻から再生する動画を挿入しました。');}catch(e){setVideoStatus(e.message,true);}};
-  $('draft').onclick=()=>{try{persist(makeDraft());dirty=false;setStatus('このタブに下書きを保存しました。');}catch(e){setStatus(e.message,true);}};
-  $('publish').onclick=()=>{try{const d=makeDraft();if(d.content===baseBody&&d.title===originalTitle&&d.description===originalDesc){setStatus('公開する変更がありません。');return;}persist(d);dirty=false;location.href='/editor/publish.html';}catch(e){setStatus(e.message,true);}};
-  $('preview').onclick=()=>{try{const d=makeDraft(),doc=parse(d.generated);for(const frame of Array.from(doc.querySelectorAll('iframe'))){const id=videoID(frame.getAttribute('src')),p=doc.createElement('p');p.textContent='▶ YouTube動画 '+id+'（公開ページで再生）';p.style.cssText='color:white;text-align:center;padding:30px 10px';frame.replaceWith(p);}for(const s of doc.querySelectorAll('script'))s.remove();for(const a of doc.querySelectorAll('a'))a.removeAttribute('href');$('previewFrame').srcdoc=A.sourceHTML(doc);$('previewDialog').showModal();}catch(e){setStatus(e.message,true);}};
+  $('draft').onclick=async()=>{if(imageBusy){setStatus('画像の処理が終わるまでお待ちください。');return;}$('work').inert=true;try{await persist(makeDraft());dirty=false;setStatus('このタブに下書きを保存しました。');}catch(e){setStatus(e.message,true);}finally{$('work').inert=false;}};
+  $('publish').onclick=async()=>{if(imageBusy){setStatus('画像の処理が終わるまでお待ちください。');return;}$('work').inert=true;try{const d=makeDraft();if(d.content===baseBody&&d.title===originalTitle&&d.description===originalDesc){setStatus('公開する変更がありません。');return;}await persist(d);dirty=false;location.href='/editor/publish.html';}catch(e){setStatus(e.message,true);}finally{$('work').inert=false;}};
+  $('preview').onclick=async()=>{try{const d=makeDraft(),doc=parse(d.generated);for(const img of doc.querySelectorAll('img')){const f=pendingImages.get(img.getAttribute('src'));if(f)img.src=await A.dataURL(f.blob);}for(const frame of Array.from(doc.querySelectorAll('iframe'))){const id=videoID(frame.getAttribute('src')),p=doc.createElement('p');p.textContent='▶ YouTube動画 '+id+'（公開ページで再生）';p.style.cssText='color:white;text-align:center;padding:30px 10px';frame.replaceWith(p);}for(const s of doc.querySelectorAll('script'))s.remove();for(const a of doc.querySelectorAll('a'))a.removeAttribute('href');$('previewFrame').srcdoc=A.sourceHTML(doc);$('previewDialog').showModal();}catch(e){setStatus(e.message,true);}};
   $('closePreview').onclick=()=>$('previewDialog').close();
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   const stored=A.readDraft(),param=new URLSearchParams(location.search).get('article'),initial=A.PATH.test(param||'')?param:stored?.path;
