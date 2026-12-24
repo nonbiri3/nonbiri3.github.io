@@ -35,19 +35,28 @@ export function selectAds(config,group,longArticle,random=Math.random){
  for(let i=items.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
  const seen=new Set();return items.filter(a=>{if(seen.has(a.url))return false;seen.add(a.url);return true}).slice(0,limit);
 }
-export function createAdCard(ad,{src=ad.image,disclose=true,preview=false}={}){
+export function createAdCard(ad,{src=ad.image,preview=false}={}){
  const el=document.createElement('aside');el.className='nb-amazon-ad';el.setAttribute('aria-label','広告（Amazonアソシエイト）');
- const label=document.createElement('span');label.className='nb-ad-label';label.textContent='広告・PR';
- const card=document.createElement(preview?'div':'a');card.className='nb-ad-card';
- if(!preview){card.href=ad.url;card.target='_blank';card.rel='sponsored nofollow noopener noreferrer'}
- const img=document.createElement('img');img.className='nb-ad-image';img.src=src;img.alt=ad.title||'Amazonの商品紹介';img.loading=preview?'eager':'lazy';img.decoding='async';img.referrerPolicy='no-referrer';
- img.addEventListener('error',()=>{img.hidden=true});
- const copy=document.createElement('div');copy.className='nb-ad-copy';
- const title=document.createElement('strong');title.textContent=ad.title||'Amazonで商品を見る';
- const cta=document.createElement('span');cta.className='nb-ad-cta';cta.textContent='Amazonで見る ↗';
- copy.append(title,cta);card.append(img,copy);el.append(label,card);
- if(disclose){const p=document.createElement('p');p.className='nb-ad-disclosure';p.textContent=DISCLOSURE;el.append(p)}
+ const title=ad.title||'Amazonで商品を見る';
+ const link=(className)=>{const a=document.createElement(preview?'span':'a');a.className=className;if(!preview){a.href=ad.url;a.target='_blank';a.rel='sponsored nofollow noopener noreferrer'}return a};
+ const imageLink=link('nb-ad-image-link');
+ if(!preview)imageLink.setAttribute('aria-label','広告：'+title);
+ const img=document.createElement('img');img.className='nb-ad-image';img.src=src;img.alt=title;img.loading=preview?'eager':'lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+ img.addEventListener('error',()=>{imageLink.hidden=true});
+ imageLink.append(img);
+ const textLink=link('nb-ad-text-link');textLink.textContent='広告：'+title;
+ el.append(imageLink,textLink);
  return el;
+}
+// Required affiliate disclosure is separate from the two-line ad, once per page.
+function appendDisclosure(){
+ if(document.querySelector('.nb-ad-disclosure'))return;
+ const p=document.createElement('p');p.className='nb-ad-disclosure';p.textContent=DISCLOSURE;
+ const footer=document.querySelector('footer');
+ if(footer)footer.append(p);else{
+  const main=document.querySelector('main');
+  if(main)main.after(p);else document.body.append(p);
+ }
 }
 async function renderPublic(){
  if(window.top!==window.self||document.querySelector('.nb-amazon-ad'))return;
@@ -58,10 +67,11 @@ async function renderPublic(){
   const candidates=[...body.children].filter(e=>e.matches('p,ul,ol,figure,table,blockquote,section,div')&&!e.matches('.note,.toc,.lead,.youtube-player,.video-scene,.nb-amazon-ad')&&!e.querySelector('h1,iframe,nav,script,video,audio')&&(e.textContent.trim().length>=25||e.querySelector('img')));
   const longArticle=body.textContent.trim().length>=450&&candidates.length>=4;
   const ads=selectAds(config,group,longArticle);if(!ads.length)return;
-  const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/amazon-ads.css?v=1';document.head.append(css);
+  const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/amazon-ads.css?v=2';document.head.append(css);
   // Place the last card at the end of the article, and earlier cards between content blocks.
   const anchors=ads.slice(0,-1).map((_,i)=>candidates[Math.min(candidates.length-1,Math.floor(candidates.length*(i+1)/ads.length)-1)]);
-  ads.forEach((ad,i)=>{const card=createAdCard(ad,{disclose:i===0});const anchor=anchors[i];if(anchor)anchor.after(card);else body.append(card)});
+  ads.forEach((ad,i)=>{const card=createAdCard(ad);const anchor=anchors[i];if(anchor)anchor.after(card);else body.append(card)});
+  appendDisclosure();
  }catch{/* No advertising is displayed if the settings are unavailable or invalid. */}
 }
 if(typeof window!=='undefined'&&typeof document!=='undefined'&&articleGroup(location.pathname)){
