@@ -2,6 +2,18 @@
   "version": 1,
   "enabled": true,
   "maxPerPage": 2,
-  "groups": { "games": true, "ibo": true, "english": true },
-  "ads": []
+  "groups": {
+    "games": true,
+    "ibo": true,
+    "english": true
+  },
+  "ads": [
+    {
+      "id": "8d57ab71-4ec5-4164-a7db-8ef5a9ff5f67",
+      "title": "ウイルス性イボに効いた塗り薬",
+      "url": "https://link.amazon/B0e48OBEs",
+      "image": "/assets/amazon-ads/images/87dd69a69845268651ee4de66d3628bb53c7508c4cbea4f9cf557e1c856393ad.webp",
+      "enabled": true
+    }
+  ]
 }
