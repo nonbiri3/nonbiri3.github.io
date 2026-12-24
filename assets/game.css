@@ -22,12 +22,3 @@ a{overflow-wrap:anywhere}.content{overflow-wrap:anywhere}.content figure{margin:
 .content img.article-image[width="362"]{width:471px}
 .content img.article-image[width="600"],.content img.article-image[width="644"],.content img.article-image[width="645"],.content img.article-image[width="698"],.content img.article-image[width="738"],.content img.article-image[width="820"]{width:780px}
 @supports(width:calc(attr(width px) * 1.3)){.content img.article-image[width]{width:calc(min(attr(width px),600px) * 1.3)}}
-
-/* 静止画：YouTubeの高画質フレーム。余白のみ切り取り、影は付けない。 */
-.content figure.video-still,.body-editor figure.video-still{width:min(100%,471px);margin:1.25rem auto;position:relative;border-radius:5px;overflow:hidden;box-shadow:none;background:transparent}
-.content figure.video-still:has(img[src^="https://i.ytimg.com/vi/"]),.body-editor figure.video-still:has(img[src^="https://i.ytimg.com/vi/"]){aspect-ratio:4/3}
-.content figure.video-still-dq12:has(img[src^="https://i.ytimg.com/vi/"]),.body-editor figure.video-still-dq12:has(img[src^="https://i.ytimg.com/vi/"]){aspect-ratio:315/252}
-.content figure.video-still > img.article-image[src^="https://i.ytimg.com/vi/"],.body-editor figure.video-still > img.article-image[src^="https://i.ytimg.com/vi/"]{display:block;position:absolute;max-width:none;width:133.3333%;height:auto;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;border-radius:0;box-shadow:none;filter:none}
-.content figure.video-still-dq12 > img.article-image[src^="https://i.ytimg.com/vi/"],.body-editor figure.video-still-dq12 > img.article-image[src^="https://i.ytimg.com/vi/"]{width:152.381%;left:48.2%}
-.content figure.video-still-vertical > img.article-image[src^="https://i.ytimg.com/vi/"],.body-editor figure.video-still-vertical > img.article-image[src^="https://i.ytimg.com/vi/"]{width:100%}
-figure.video-still[hidden],figure.video-still:not(:has(img)){display:none!important}
