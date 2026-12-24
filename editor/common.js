@@ -1,7 +1,11 @@
 'use strict';
 window.ArticleEditor = (() => {
   const REPO = 'nonbiri3/nonbiri3.github.io', API = 'https://api.github.com/repos/' + REPO;
-  const PATH = /^(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/index\.html$/;
+  const PATH = /^(?:ibo\.html|(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/index\.html)$/;
+  const articleURL=p=>'/'+p.replace(/index\.html$/,'');
+  const seriesFor=p=>p==='ibo.html'?'ibo':p.split('/')[0];
+  const listFile=p=>p==='ibo.html'?'index.html':seriesFor(p)+'/index.html';
+  const imagePrefix=p=>'/assets/article-images/'+(p==='ibo.html'?'ibo/':p.replace(/index\.html$/,''));
   const KEY = 'nonbiri3-editor-draft-v1';
   const $ = id => document.getElementById(id);
   const parse = html => new DOMParser().parseFromString(html,'text/html');
@@ -54,7 +58,10 @@ window.ArticleEditor = (() => {
     const bytes=Uint8Array.from(atob(x.content.replace(/\s/g,'')),c=>c.charCodeAt(0));return {sha:x.sha,html:new TextDecoder().decode(bytes)};
   }
   function readDraft(){try{const d=JSON.parse(sessionStorage.getItem(KEY));return d&&PATH.test(d.path)&&typeof d.original==='string'&&typeof d.content==='string'&&typeof d.title==='string'?d:null;}catch{return null;}}
-  const IMAGE_PATH=/^\/assets\/article-images\/(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/[a-f0-9]{64}\.(png|webp|jpg)$/;
+  const IMAGE_PATH=/^\/assets\/article-images\/(?:ibo|(?:dq[123]|romasaga[12])\/[a-z0-9-]+)\/[a-f0-9]{64}\.(png|webp|jpg)$/;
+  // Preserve the original photos already published on ibo.html without re-uploading them.
+  const IBO_IMAGES=new Set(['1-583x1024.jpg','2.png','image-9.png','3-768x1024.jpg','ibo2-1.jpg','ibo2-2.jpg','ibo2-3.jpg','ibo2-4.jpg','ibo4.png'].map(n=>'/images/'+n));
+  function legacyImage(p,article){if(article!=='ibo.html'||typeof p!=='string')return null;const safe=p.startsWith('/')?p:'/'+p;return IBO_IMAGES.has(safe)?safe:null;}
   const validAsset=p=>typeof p==='string'&&IMAGE_PATH.test(p);
   function imagePaths(content){return [...new Set(Array.from(parse(content).querySelectorAll('img')).map(img=>img.getAttribute('src')).filter(validAsset))];}
   let dbPromise;
@@ -78,5 +85,5 @@ window.ArticleEditor = (() => {
   }
   function dataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('画像を読み込めません。'));r.readAsDataURL(blob);});}
   async function assetHash(blob){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}
-  return {REPO,API,PATH,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft,validAsset,imagePaths,loadImages,clearImages,saveDraft,dataURL,assetHash};
+  return {REPO,API,PATH,articleURL,seriesFor,listFile,imagePrefix,legacyImage,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft,validAsset,imagePaths,loadImages,clearImages,saveDraft,dataURL,assetHash};
 })();
