@@ -15,3 +15,12 @@
 .library nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.library nav button{min-width:0;padding:7px 3px}
 
 .top-links{display:flex;align-items:center;gap:16px;font-size:14px}.top-links a{white-space:nowrap}@media(max-width:560px){header.top{gap:8px}.top-links{gap:8px;font-size:12px}.brand span{margin-left:5px}}
+
+/* 静止画：YouTubeの高画質フレーム。余白のみ切り取り、影は付けない。 */
+.content figure.video-still,.body-editor figure.video-still{width:min(100%,471px);margin:1.25rem auto;position:relative;border-radius:5px;overflow:hidden;box-shadow:none;background:transparent}
+.content figure.video-still:has(img[src^="https://i.ytimg.com/vi/"]),.body-editor figure.video-still:has(img[src^="https://i.ytimg.com/vi/"]){aspect-ratio:4/3}
+.content figure.video-still-dq12:has(img[src^="https://i.ytimg.com/vi/"]),.body-editor figure.video-still-dq12:has(img[src^="https://i.ytimg.com/vi/"]){aspect-ratio:315/252}
+.content figure.video-still > img.article-image[src^="https://i.ytimg.com/vi/"],.body-editor figure.video-still > img.article-image[src^="https://i.ytimg.com/vi/"]{display:block;position:absolute;max-width:none;width:133.3333%;height:auto;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;border-radius:0;box-shadow:none;filter:none}
+.content figure.video-still-dq12 > img.article-image[src^="https://i.ytimg.com/vi/"],.body-editor figure.video-still-dq12 > img.article-image[src^="https://i.ytimg.com/vi/"]{width:152.381%;left:48.2%}
+.content figure.video-still-vertical > img.article-image[src^="https://i.ytimg.com/vi/"],.body-editor figure.video-still-vertical > img.article-image[src^="https://i.ytimg.com/vi/"]{width:100%}
+figure.video-still[hidden],figure.video-still:not(:has(img)){display:none!important}

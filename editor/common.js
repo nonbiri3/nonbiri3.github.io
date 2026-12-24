@@ -62,6 +62,7 @@ window.ArticleEditor = (() => {
   // Preserve the original photos already published on ibo.html without re-uploading them.
   const IBO_IMAGES=new Set(['1-583x1024.jpg','2.png','image-9.png','3-768x1024.jpg','ibo2-1.jpg','ibo2-2.jpg','ibo2-3.jpg','ibo2-4.jpg','ibo4.png'].map(n=>'/images/'+n));
   function legacyImage(p,article){if(article!=='ibo.html'||typeof p!=='string')return null;const safe=p.startsWith('/')?p:'/'+p;return IBO_IMAGES.has(safe)?safe:null;}
+  const validVideoStill=p=>typeof p==='string'&&/^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/hq[123]\.jpg$/.test(p);
   const validAsset=p=>typeof p==='string'&&IMAGE_PATH.test(p);
   function imagePaths(content){return [...new Set(Array.from(parse(content).querySelectorAll('img')).map(img=>img.getAttribute('src')).filter(validAsset))];}
   let dbPromise;
@@ -85,5 +86,5 @@ window.ArticleEditor = (() => {
   }
   function dataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('画像を読み込めません。'));r.readAsDataURL(blob);});}
   async function assetHash(blob){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}
-  return {REPO,API,PATH,articleURL,seriesFor,listFile,imagePrefix,legacyImage,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft,validAsset,imagePaths,loadImages,clearImages,saveDraft,dataURL,assetHash};
+  return {REPO,API,PATH,articleURL,seriesFor,listFile,imagePrefix,legacyImage,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft,validAsset,validVideoStill,imagePaths,loadImages,clearImages,saveDraft,dataURL,assetHash};
 })();

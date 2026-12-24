@@ -36,10 +36,10 @@
     img.className='article-image';img.alt=alt.slice(0,300);
     if(Number.isInteger(w)&&w>0&&w<=8192)img.width=w;
     if(Number.isInteger(h)&&h>0&&h<=8192)img.height=h;
-    img.loading='lazy';img.decoding='async';
+    img.loading='lazy';img.decoding='async';if(A.validVideoStill(asset))img.referrerPolicy='no-referrer';
     if(editing){img.dataset.asset=asset;img.src=pendingImages.get(asset)?.url||asset;img.draggable=false;}else img.src=asset;
   }
-  function imageAsset(img){const p=img.dataset.asset||img.getAttribute('src');return A.validAsset(p)?p:A.legacyImage(p,path);}
+  function imageAsset(img){const p=img.dataset.asset||img.getAttribute('src');return A.validAsset(p)||A.validVideoStill(p)?p:A.legacyImage(p,path);}
   const allowedTags=new Set('P BR DIV SPAN NAV H1 H2 H3 H4 H5 H6 UL OL LI BLOCKQUOTE PRE CODE B STRONG I EM U S DEL INS SUB SUP A TABLE CAPTION THEAD TBODY TFOOT TR TD TH COLGROUP COL FIGURE FIGCAPTION HR DL DT DD MARK SMALL DETAILS SUMMARY'.split(' '));
   function sanitize(root, keepSlots=false){
     for(const el of Array.from(root.querySelectorAll('*'))){
@@ -196,6 +196,7 @@
   }
   async function compressSelected(){
     const img=selectedImage,asset=img&&imageAsset(img);if(!img||!asset||imageBusy||!body.contains(img))return;
+    if(A.validVideoStill(asset)){imageNote('YouTubeから直接表示する高画質静止画です。アップロードや軽量化は不要です。');return;}
     imageBusy=true;const startPath=path,version=loadVersion;imageNote('選択画像を軽量化しています…');
     try{
       let original=pendingImages.get(asset)?.blob;

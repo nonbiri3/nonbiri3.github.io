@@ -1,0 +1,2 @@
+/* Only real, high-resolution frames are shown. Hide missing thumbnails. */
+(()=>{for(const img of document.querySelectorAll('.content figure.video-still img')){const figure=img.closest('figure');const update=()=>{if(img.complete&&(!img.naturalWidth||img.naturalWidth<480||img.naturalHeight<360))figure.hidden=true;};img.addEventListener('load',update);img.addEventListener('error',()=>{figure.hidden=true;});update();}})();
