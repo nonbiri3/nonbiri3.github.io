@@ -38,7 +38,7 @@
     return;
   }
 
-  const match = location.pathname.match(/^\/(dq[123]\/[a-z0-9-]+)\/(?:index\.html)?$/);
+  const match = location.pathname.match(/^\/((?:dq[123]|romasaga[12])\/[a-z0-9-]+)\/(?:index\.html)?$/);
   const main = document.querySelector('main');
   if (!match || !main || !main.querySelector('article')) return;
   const articlePath = match[1] + '/index.html';

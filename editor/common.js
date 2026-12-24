@@ -1,7 +1,7 @@
 'use strict';
 window.ArticleEditor = (() => {
   const REPO = 'nonbiri3/nonbiri3.github.io', API = 'https://api.github.com/repos/' + REPO;
-  const PATH = /^dq[123]\/[a-z0-9-]+\/index\.html$/;
+  const PATH = /^(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/index\.html$/;
   const KEY = 'nonbiri3-editor-draft-v1';
   const $ = id => document.getElementById(id);
   const parse = html => new DOMParser().parseFromString(html,'text/html');
@@ -54,7 +54,7 @@ window.ArticleEditor = (() => {
     const bytes=Uint8Array.from(atob(x.content.replace(/\s/g,'')),c=>c.charCodeAt(0));return {sha:x.sha,html:new TextDecoder().decode(bytes)};
   }
   function readDraft(){try{const d=JSON.parse(sessionStorage.getItem(KEY));return d&&PATH.test(d.path)&&typeof d.original==='string'&&typeof d.content==='string'&&typeof d.title==='string'?d:null;}catch{return null;}}
-  const IMAGE_PATH=/^\/assets\/article-images\/dq[123]\/[a-z0-9-]+\/[a-f0-9]{64}\.(png|webp|jpg)$/;
+  const IMAGE_PATH=/^\/assets\/article-images\/(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/[a-f0-9]{64}\.(png|webp|jpg)$/;
   const validAsset=p=>typeof p==='string'&&IMAGE_PATH.test(p);
   function imagePaths(content){return [...new Set(Array.from(parse(content).querySelectorAll('img')).map(img=>img.getAttribute('src')).filter(validAsset))];}
   let dbPromise;
