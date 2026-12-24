@@ -1,0 +1,12 @@
+.nb-amazon-ad{box-sizing:border-box;display:block;width:min(100%,500px);margin:2rem auto;padding:14px;border:1px solid #dbe3db;border-radius:12px;background:#fafbf9;color:#242c27;text-align:left;line-height:1.5;font:inherit;overflow:hidden}
+.nb-amazon-ad .nb-ad-label{display:inline-block;color:#636d65;font-size:.75rem;font-weight:600;margin-bottom:9px}
+.nb-amazon-ad .nb-ad-card{display:flex;align-items:center;gap:14px;color:#25372b;text-decoration:none;min-height:110px;border-radius:8px;background:white;padding:8px}
+.nb-amazon-ad .nb-ad-card:focus-visible{outline:2px solid #2f6f59;outline-offset:3px}
+.nb-amazon-ad .nb-ad-card:hover{background:#f1f5ef}
+.nb-amazon-ad .nb-ad-image{flex:0 0 min(32%,145px);width:min(32%,145px);height:115px;object-fit:contain;margin:0;border-radius:5px}
+.nb-amazon-ad .nb-ad-image[hidden]{display:none}
+.nb-amazon-ad .nb-ad-copy{flex:1;min-width:0;display:grid;gap:10px;overflow-wrap:anywhere}
+.nb-amazon-ad .nb-ad-copy strong{font-size:1rem;color:#25372b;line-height:1.4}
+.nb-amazon-ad .nb-ad-cta{justify-self:start;padding:7px 12px;border-radius:6px;background:#f6b849;color:#201700;font-size:.85rem;font-weight:700;text-decoration:none}
+.nb-amazon-ad .nb-ad-disclosure{font-size:.72rem;color:#636d65;margin:10px 0 0;padding:0;line-height:1.45}
+@media(max-width:440px){.nb-amazon-ad{padding:10px}.nb-amazon-ad .nb-ad-image{height:100px}.nb-amazon-ad .nb-ad-card{gap:10px}.nb-amazon-ad .nb-ad-cta{padding:6px 9px}}
