@@ -13,3 +13,5 @@
 .admin-mode-setting{padding:0 0 10px;margin:0 0 12px;border-bottom:1px solid var(--line)}.admin-mode-setting label{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:14px}.admin-mode-setting p{margin:0;line-height:1.5}
 
 .library nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.library nav button{min-width:0;padding:7px 3px}
+
+.top-links{display:flex;align-items:center;gap:16px;font-size:14px}.top-links a{white-space:nowrap}@media(max-width:560px){header.top{gap:8px}.top-links{gap:8px;font-size:12px}.brand span{margin-left:5px}}
