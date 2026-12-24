@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data: https://m.media-amazon.com https://images-na.ssl-images-amazon.com https://images-fe.ssl-images-amazon.com https://images-eu.ssl-images-amazon.com https://images.amazon.com https://images.amazon.co.jp; connect-src 'self' https://api.github.com; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Amazon広告管理｜のんびり3</title>
+<link rel="stylesheet" href="/editor/editor.css?v=8">
+<link rel="stylesheet" href="/assets/amazon-ads.css?v=1">
+<link rel="stylesheet" href="/editor/ads.css?v=1">
+<script type="module" src="/editor/ads.js?v=1"></script>
+</head>
+<body>
+<header class="top"><a href="/editor/" class="brand">のんびり3 <span>広告管理</span></a><nav class="top-links"><a href="/editor/">記事編集</a><a href="/" target="_blank" rel="noopener">公開サイト ↗</a></nav></header>
+<main class="ad-admin">
+<div class="ad-heading"><div><h1>Amazon広告管理</h1><p class="muted">登録した広告を公開記事に自動表示します。変更はGitHubに保存すると反映されます。</p></div><p id="loadStatus" role="status" class="muted">広告設定を読み込み中…</p></div>
+<div id="adminContent" hidden>
+<section class="ad-panel ad-settings" aria-labelledby="settingsTitle">
+<h2 id="settingsTitle">自動表示の設定</h2>
+<div class="settings-grid"><label class="check"><input id="globalEnabled" type="checkbox"> 広告を自動表示する</label><div><label for="displayCount">1記事あたりの最大表示数</label><select id="displayCount"><option value="1">1件</option><option value="2">2件</option><option value="3">3件</option></select></div><fieldset class="display-groups"><legend>表示先</legend><label class="check"><input type="checkbox" id="games"> DQ・ロマサガの記事</label><label class="check"><input type="checkbox" id="ibo"> イボの記事</label><label class="check"><input type="checkbox" id="english"> 英語・英語小説の記事</label></fieldset></div>
+<p class="muted">有効な広告からランダムに、同じ広告を重複させずに表示します。短い記事は1件、長い記事では本文途中と記事末尾に表示します。記事一覧・管理画面には表示しません。</p>
+</section>
+<div class="ad-columns">
+<section class="ad-panel" aria-labelledby="listTitle">
+<div class="ad-panel-head"><div><h2 id="listTitle">登録した広告</h2><p id="adCount" class="muted"></p></div><button id="newAd" type="button">＋ 新規</button></div>
+<div id="adList" class="ad-list"></div>
+</section>
+<section class="ad-panel" aria-labelledby="formTitle">
+<h2 id="formTitle">広告を追加</h2>
+<form id="adForm" autocomplete="off">
+<label for="adTitle">商品名・表示名（任意）</label><input id="adTitle" maxlength="100" placeholder="例：お気に入りの攻略本">
+<label for="affiliateUrl">AmazonアフィリエイトURL</label><input id="affiliateUrl" type="url" required maxlength="2500" placeholder="https://amzn.to/…">
+<fieldset class="image-mode"><legend>広告画像</legend><label class="check"><input type="radio" name="imageMode" id="modeUpload" value="upload" checked> 自分の写真・利用許可のある画像</label><label class="check"><input type="radio" name="imageMode" id="modeOfficial" value="official"> Amazonから正規に提供された画像URL</label></fieldset>
+<div id="uploadPanel">
+<div id="pasteZone" tabindex="0" role="group" aria-label="画像の貼り付け領域"><strong>画像をここに貼り付け</strong><span>クリックして Ctrl+V / ⌘V、またはドラッグ＆ドロップ</span><button id="chooseImage" type="button">画像ファイルを選択</button><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
+<p id="imageStatus" class="muted" role="status">自動で圧縮し、軽量化した画像だけを保存します。</p>
+</div>
+<div id="officialPanel" hidden><label for="officialUrl">正規提供の画像URL</label><input id="officialUrl" type="url" maxlength="2500" placeholder="https://m.media-amazon.com/…"><p class="muted">Amazonが正規に提供した画像URLを直接表示します。画像ファイルとしてアップロードしません。</p></div>
+<p class="muted policy-note">商品ページのスクリーンショットや、Amazonの商品画像を保存して再アップロードすることは避けてください。自分で撮った写真または利用許可のある画像をご利用ください。<a href="https://affiliate.amazon.co.jp/help/node/topic/GKT6X2R3NGW5V23K" target="_blank" rel="noopener noreferrer">Amazonの画像利用ルール ↗</a></p>
+<div id="adPreview"></div>
+<label class="check"><input id="adEnabled" type="checkbox" checked> この広告を表示する</label>
+<div class="ad-actions"><button id="cancelEdit" type="button" hidden>キャンセル</button><button id="addAd" type="submit" class="primary">広告を追加</button></div>
+<p id="formStatus" role="status" class="muted"></p>
+</form>
+</section>
+</div>
+<section class="ad-panel save-panel" aria-labelledby="saveTitle">
+<h2 id="saveTitle">GitHubに保存・公開</h2>
+<p class="muted">現在の広告設定と新規の圧縮画像を一括で保存します。既存の記事本文やURLは変更しません。</p>
+<form id="publishForm" method="post" autocomplete="on">
+<div class="auth-grid"><div><label for="tokenAccount">GitHubアカウント</label><input id="tokenAccount" name="username" autocomplete="username" value="nonbiri3" readonly></div><div><label for="token">Fine-grained access token</label><input id="token" name="password" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" placeholder="github_pat_…"></div></div>
+<p class="muted">既存の記事編集で使用しているトークンが使えます。トークンを記事や広告データに保存しません。</p>
+<div class="auth-actions"><button id="useSavedToken" type="button" hidden>保存済みトークンを使う</button><button id="disconnect" type="button" hidden>接続解除</button></div>
+<label class="check" id="rememberOption" hidden><input id="rememberToken" type="checkbox"> このブラウザのパスワードマネージャーに保存する（自分専用の端末のみ）</label>
+<p id="credentialStatus" class="muted" role="status"></p>
+<div class="publish-row"><p id="saveState" class="muted">未変更</p><button id="save" class="primary" type="submit" disabled>GitHubに保存・公開</button></div>
+</form>
+<p id="publishStatus" role="status" class="muted"></p><a id="commitLink" target="_blank" rel="noopener noreferrer" hidden>変更履歴を確認 ↗</a>
+</section>
+</div>
+</main>
+</body>
+</html>
