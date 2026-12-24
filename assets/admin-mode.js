@@ -44,7 +44,7 @@
   const articlePath = match ? match[1] + '/index.html' : 'ibo.html';
   // Public article advertising is independent of the private management-mode preference.
   const adScript = document.createElement('script');
-  adScript.type = 'module'; adScript.src = '/assets/amazon-ads.js?v=1';
+  adScript.type = 'module'; adScript.src = '/assets/amazon-ads.js?v=2';
   document.head.append(adScript);
   let row = null;
   function refreshLink() {

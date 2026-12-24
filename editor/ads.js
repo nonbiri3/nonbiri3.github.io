@@ -1,4 +1,4 @@
-import {CONFIG_PATH,IMAGE_PREFIX,MAX_ADS,GROUPS,affiliateURL,officialImage,localImage,cleanConfig,createAdCard} from '/assets/amazon-ads.js?v=1';
+import {CONFIG_PATH,IMAGE_PREFIX,MAX_ADS,GROUPS,affiliateURL,officialImage,localImage,cleanConfig,createAdCard} from '/assets/amazon-ads.js?v=2';
 const $=id=>document.getElementById(id), REPO='nonbiri3/nonbiri3.github.io', API='https://api.github.com/repos/'+REPO;
 let cfg=null,baseline='',baselineConfig='',loaded=false,busy=false,imageBusy=false,formDirty=false,editId='',image='',token='',pending=new Map();
 const tokenPattern=/^github_pat_[A-Za-z0-9_]+$/;
