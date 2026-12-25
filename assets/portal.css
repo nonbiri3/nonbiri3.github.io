@@ -29,17 +29,3 @@ a{color:inherit;text-decoration:none;overflow-wrap:anywhere}a:focus-visible,butt
 .random-status{color:var(--muted);font-size:12px;margin:4px 0 8px}
 @media(max-width:780px){.random-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.random-panel{margin-top:16px}}
 @media(max-width:520px){.random-grid{gap:8px}.random-card-text{padding:8px;font-size:12px}.random-heading{gap:8px}.random-button{font-size:11px;padding:6px 8px}}
-
-/* Continuously moving article-image rail. The duplicated cards make the loop seamless. */
-.random-viewport{overflow:hidden;width:100%;padding:2px 0 4px}
-.random-controls{display:flex;gap:6px;flex-wrap:wrap}
-.random-grid{--tile-gap:12px;--tile-basis:calc((100% - 36px)/4);--tile-step:calc((100% + 12px)/4);display:flex;width:100%;gap:var(--tile-gap);align-items:stretch;animation:random-image-scroll var(--scroll-duration,54s) linear infinite;will-change:transform}
-.random-grid li{flex:0 0 var(--tile-basis);min-width:0}
-.random-grid.is-paused{animation-play-state:paused}
-@keyframes random-image-scroll{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--card-count,18) * var(--tile-step)))}}
-.random-card-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:63px}
-.random-category{margin-bottom:2px}
-.random-grid img.random-missing{background:#eef2f8}
-@media(max-width:780px){.random-grid{--tile-basis:calc((100% - 12px)/2);--tile-step:calc((100% + 12px)/2)}}
-@media(max-width:520px){.random-grid{--tile-gap:8px;--tile-basis:calc((100% - 8px)/2);--tile-step:calc((100% + 8px)/2)}.random-card-text{min-height:58px}}
-@media(prefers-reduced-motion:reduce){.random-grid{animation:none;will-change:auto}.random-viewport{overflow-x:auto}.random-grid li[aria-hidden="true"]{display:none}}
