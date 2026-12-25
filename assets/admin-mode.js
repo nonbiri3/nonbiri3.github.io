@@ -127,3 +127,10 @@
   window.addEventListener('pageshow', refreshLink);
   refreshLink();
 })();
+
+/* Thumbnails on article navigation and category lists. */
+(() => {
+  if (!document.querySelector('main .article-nav a, main .article-list a') || document.querySelector('script[src*="/assets/article-thumbnails.js"]')) return;
+  const css=document.createElement('link'); css.rel='stylesheet';css.href='/assets/article-thumbnails.css?v=1';document.head.append(css);
+  const script=document.createElement('script');script.src='/assets/article-thumbnails.js?v=1';script.defer=true;document.head.append(script);
+})();
