@@ -38,7 +38,7 @@ window.ArticleEditor = (() => {
     }
     for(const meta of doc.querySelectorAll('meta[name="description"],meta[property="og:description"]'))meta.content=description;
     body.innerHTML=content;
-    if(body.querySelector('img.article-image')){const css=doc.querySelector('link[rel="stylesheet"][href^="/assets/game.css"]');if(css)css.href='/assets/game.css?v=4';}
+    if(body.querySelector('img.article-image')){const css=doc.querySelector('link[rel="stylesheet"][href^="/assets/game.css"]');if(css)css.href='/assets/game.css?v=5';}
     const scene=body.querySelector('.video-scene');
     if(scene&&!doc.querySelector('script[src="/assets/article-player.js"]')){const script=doc.createElement('script');script.src='/assets/article-player.js';script.defer=true;doc.head.append(script);}
     return sourceHTML(doc);
