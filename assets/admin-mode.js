@@ -42,6 +42,10 @@
   const main = document.querySelector('main');
   if ((!match && location.pathname!=='/ibo.html') || !main || !main.querySelector('article')) return;
   const articlePath = match ? match[1] + '/index.html' : 'ibo.html';
+  const ranking = document.createElement('script');
+  ranking.src = '/assets/realtime-ranking.js?v=1';
+  ranking.async = true;
+  document.head.append(ranking);
   // Public article advertising is independent of the private management-mode preference.
   const adScript = document.createElement('script');
   adScript.type = 'module'; adScript.src = '/assets/amazon-ads.js?v=2';
