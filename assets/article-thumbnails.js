@@ -96,7 +96,15 @@
     box.append(img); img.src = sources[i];
   }
   function resolveBox(box) {
-    imagesFor(box.dataset.articlePath).then(sources => loadImage(box,sources));
+    const path=box.dataset.articlePath;
+    // Selected images are already known: avoid waiting for an article HTML fetch.
+    if (preferred[path]) {
+      const img=document.createElement('img');
+      img.alt='';img.decoding='async';img.loading='lazy';
+      img.onload=()=>{if(box.isConnected)box.classList.add('has-image');};
+      img.onerror=()=>{img.remove();imagesFor(path).then(sources=>loadImage(box,sources.filter(src=>new URL(src).pathname!==preferred[path])));};
+      box.append(img);img.src=preferred[path];
+    } else imagesFor(path).then(sources=>loadImage(box,sources));
   }
   const visible = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting) {
