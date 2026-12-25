@@ -30,7 +30,7 @@
   if (pathname !== '/') return;
   const list=document.querySelector('.popular-list'),label=document.querySelector('.popular-period');
   if(!list || !label)return;
-  const fallbackLabel=label.textContent;
+  const fallbackLabel="直近24時間のPVを取得できませんでした。";
   const catalog = new Map();
   for(const a of document.querySelectorAll('.articles a')) {
     const path=new URL(a.href,location.origin).pathname;
@@ -62,14 +62,14 @@
     if (busy || document.visibilityState !== 'visible') return;
     busy=true;
     try {
-      const r=await fetch(api+'/ranking',{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'});
+      const r=await fetch(api+'/ranking?period=24h',{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'});
       if(!r.ok)throw new Error('API unavailable');
       const data=await r.json();
-      if(!Array.isArray(data.items)||typeof data.from!=='string'||typeof data.to!=='string')throw new Error('invalid data');
-      const items=data.items.filter(x=>x&&typeof x.path==='string'&&articlePattern.test(x.path)&&Number.isSafeInteger(x.views)&&x.views>0).slice(0,10);
+      if(data.periodHours!==24||!Array.isArray(data.items)||!Number.isFinite(Date.parse(data.from))||!Number.isFinite(Date.parse(data.to)))throw new Error('invalid data');
+      const items=data.items.filter(x=>x&&typeof x.path==='string'&&articlePattern.test(x.path)&&Number.isSafeInteger(x.views)&&x.views>0).sort((a,b)=>b.views-a.views||a.path.localeCompare(b.path)).slice(0,10);
       if(!items.length){
-        if(hasLive){list.replaceChildren();signature='';}
-        label.textContent='独自集計開始：閲覧データが集まり次第、自動更新します。'+(hasLive?'':' ／ '+fallbackLabel);
+        list.replaceChildren();signature='';hasLive=true;
+        label.textContent='直近24時間の閲覧データはまだありません。30秒ごとに更新します。';
         return;
       }
       const names=await Promise.all(items.map(x=>titleFor(x.path)));
@@ -88,16 +88,17 @@
           const name=document.createElement('span');name.className='popular-name';name.textContent=x.title;
           const category=categories[x.path.split('/')[1]];
           if(category){const c=document.createElement('span');c.className='popular-category';c.textContent=category;name.append(c);}
-          a.append(number,name);li.append(a);fragment.append(li);
+          const pv=document.createElement('span');pv.className='popular-pv';pv.textContent=x.views.toLocaleString('ja-JP')+' PV';
+          a.append(number,name,pv);li.append(a);fragment.append(li);
         });
         list.replaceChildren(fragment);signature=newSignature;
       }
       hasLive=true;
-      const date=value=>value.replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$1年$2月$3日');
-      label.textContent='集計期間：'+date(data.from < '2026-12-25' ? '2026-12-25' : data.from)+'〜'+date(data.to)+'（閲覧数順・1分ごとに更新）';
-    } catch {label.textContent=hasLive?'ランキングの更新に一時的に失敗しました。'+ ' 最後の集計結果を表示中。':fallbackLabel+'（自動更新は一時停止中）';}
+      const date=value=>new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
+      label.textContent='直近24時間：'+date(data.from)+'〜'+date(data.to)+'（30秒ごとに更新）';
+    } catch {label.textContent=hasLive?'ランキングの更新に一時的に失敗しました。'+ ' 最後の集計結果を表示中。':fallbackLabel+'（自動で再試行します）';}
     finally {busy=false;}
   }
-  refresh();setInterval(refresh,60000);
+  refresh();setInterval(refresh,30000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});
 })();

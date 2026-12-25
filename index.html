@@ -15,9 +15,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>のんびり3</title>
 <meta name="description" content="のんびり3。ドラゴンクエスト I・II・III、ロマンシング サガ I・II のプレイ記録と攻略メモ、英語学習、英語小説、日々の体験記。">
-<link rel="stylesheet" href="/assets/portal.css?v=1">
-<link rel="canonical" href="https://nonbiri3.github.io/"><meta property="og:type" content="website"><meta property="og:site_name" content="のんびり3"><meta property="og:title" content="のんびり3"><meta property="og:url" content="https://nonbiri3.github.io/"><meta property="og:locale" content="ja_JP"><script defer src="/assets/realtime-ranking.js?v=1"></script>
+<link rel="stylesheet" href="/assets/portal.css?v=2">
+<link rel="canonical" href="https://nonbiri3.github.io/"><meta property="og:type" content="website"><meta property="og:site_name" content="のんびり3"><meta property="og:title" content="のんびり3"><meta property="og:url" content="https://nonbiri3.github.io/"><meta property="og:locale" content="ja_JP"><script defer src="/assets/realtime-ranking.js?v=2"></script>
 <script defer src="/assets/portal.js?v=1"></script>
+<script defer src="/assets/random-article-images.js?v=1"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">本文に移動</a>
@@ -44,6 +45,12 @@
     </div>
   </section>
   <section id="search-results" class="panel search-results" aria-label="検索結果" hidden><div class="search-heading"><h2>検索結果</h2><button type="button" id="clear-search" class="text-button">閉じる ×</button></div><p class="search-status" id="search-status" role="status"></p><ul id="search-results-list"></ul><button type="button" id="more-results" class="more-button" hidden>さらに表示</button></section>
+  <section class="panel random-panel" aria-labelledby="random-title">
+    <div class="random-heading"><div class="section-heading"><div class="heading-mark game-mark" aria-hidden="true">▧</div><h2 id="random-title">画像から記事を探す</h2></div><button type="button" class="random-button" id="random-refresh">別の画像を表示 ↻</button></div>
+    <p id="random-status" class="small random-status" role="status">記事の画像を読み込み中…</p>
+    <ul id="random-images" class="random-grid"></ul>
+    <noscript><p class="small">画像一覧を表示するにはJavaScriptを有効にしてください。</p></noscript>
+  </section>
   <div class="portal-grid">
     <section class="games" id="game" aria-labelledby="games-title">
       <div class="section-heading"><div class="heading-mark game-mark" aria-hidden="true">✦</div><h2 id="games-title">ゲーム攻略・プレイ記録</h2></div>
@@ -77,19 +84,9 @@
       <!-- popular-ranking:start -->
 <section class="panel ranking-panel" aria-labelledby="popular-title">
 <div class="section-heading"><div class="heading-mark rank-mark" aria-hidden="true">↗</div><h2 id="popular-title">人気の記事ランキング</h2></div>
-<p class="small popular-period">集計期間：2026年11月26日〜12月23日（閲覧数順）</p>
-<ol class="popular-list" role="list">
-  <li value="1"><a href="/dq1/warriors-ring/"><span class="popular-rank" aria-hidden="true">1</span><span class="popular-name">せんしのゆびわ<span class="popular-category">ドラクエ1</span></span></a></li>
-  <li value="2"><a href="/ibo.html"><span class="popular-rank" aria-hidden="true">2</span><span class="popular-name">足裏と顔にできたウイルス性イボの体験記</span></a></li>
-  <li value="3"><a href="/dq3/pirate-house/"><span class="popular-rank" aria-hidden="true">3</span><span class="popular-name">海賊の家<span class="popular-category">ドラクエ3</span></span></a></li>
-  <li value="4"><a href="/dq1/holy-shrine/"><span class="popular-rank" aria-hidden="true">4</span><span class="popular-name">せいなるほこら（リムルダールから南）<span class="popular-category">ドラクエ1</span></span></a></li>
-  <li value="4"><a href="/romasaga1/earth-sword/"><span class="popular-rank" aria-hidden="true">4</span><span class="popular-name">大地の剣（ステータス・技一覧・入手方法）<span class="popular-category">ロマサガ1</span></span></a></li>
-  <li value="6"><a href="/dq3/rebe/"><span class="popular-rank" aria-hidden="true">6</span><span class="popular-name">レーベの村<span class="popular-category">ドラクエ3</span></span></a></li>
-  <li value="7"><a href="/dq2/two-water-robes/"><span class="popular-rank" aria-hidden="true">7</span><span class="popular-name">みずのはごろもを２つ手に入れる方法<span class="popular-category">ドラクエ2</span></span></a></li>
-  <li value="8"><a href="/dq1/ladatome-castle/"><span class="popular-rank" aria-hidden="true">8</span><span class="popular-name">ドラクエⅠ始めます！ラダトーム城<span class="popular-category">ドラクエ1</span></span></a></li>
-  <li value="8"><a href="/dq3/zoma-item-effects/"><span class="popular-rank" aria-hidden="true">8</span><span class="popular-name">ゾーマにぎんのたてごと、みずてっぽう、ようせいのふえを使うとどうなるのか？<span class="popular-category">ドラクエ3</span></span></a></li>
-  <li value="8"><a href="/english-fiction.html"><span class="popular-rank" aria-hidden="true">8</span><span class="popular-name">英語小説：The Mysterious Letter</span></a></li>
-</ol>
+<p class="small popular-period" role="status">直近24時間のPVを取得中…</p>
+<ol class="popular-list" role="list"></ol>
+<noscript><p class="small">ランキングを表示するにはJavaScriptを有効にしてください。</p></noscript>
 </section>
 <!-- popular-ranking:end -->
     </aside>
