@@ -11,6 +11,8 @@
     for (let i=a.length-1;i>0;i--) {const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
     return a;
   };
+  // Known image-bearing articles accelerate the first display; also sample new articles from the sitemap.
+  const imageArticles=new Set(["/dq1/cursed-belt/","/dq1/dragon-scale/","/dq1/holy-shrine/","/dq1/ladatome-castle/","/dq1/princess-lora-inn/","/dq1/rainbow-drop/","/dq1/rimuldar/","/dq1/sunstone/","/dq1/warriors-ring/","/dq2/belanul/","/dq2/dragon-horns/","/dq2/full-moon-tower/","/dq2/tepa/","/dq3/baramos-castle/","/dq3/rubiss-tower/","/romasaga1/kakram-desert-underground/","/romasaga2/watchman-den/"]);
   let catalog,previous=new Set();
   async function getCatalog() {
     if (catalog) return catalog;
@@ -61,11 +63,13 @@
     button.disabled=true;status.hidden=false;status.textContent='記事の画像を読み込み中…';
     try{
       const all=await getCatalog();
-      const candidates=[...shuffle(all.filter(p=>!previous.has(p))),...shuffle(all.filter(p=>previous.has(p)))];
+      const known=all.filter(p=>imageArticles.has(p)), other=all.filter(p=>!imageArticles.has(p));
+      const candidates=[...shuffle(other.filter(p=>!previous.has(p))).slice(0,2),...shuffle(known.filter(p=>!previous.has(p))),...shuffle(known.filter(p=>previous.has(p))),...shuffle(other).slice(0,6)];
+      const unique=[...new Set(candidates)];
       const cards=[];
-      for(let i=0;i<Math.min(candidates.length,16)&&cards.length<4;i+=4){
-        const batch=await Promise.all(candidates.slice(i,i+4).map(getCard));
-        cards.push(...batch.filter(Boolean).slice(0,4-cards.length));
+      for(let i=0;i<Math.min(unique.length,24)&&cards.length<4;i+=4){
+        const batch=await Promise.all(unique.slice(i,i+4).map(getCard));
+        const found=batch.filter(Boolean);found.forEach(card=>imageArticles.add(card.path));cards.push(...found.slice(0,4-cards.length));
       }
       if(!cards.length)throw Error('no images');
       list.replaceChildren(...cards.map(x=>x.li));
