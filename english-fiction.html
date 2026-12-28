@@ -61,7 +61,6 @@
 <p>And there he was.</p>
 <p>Her father.</p>
 </div>
-<button class="speak-button" type="button">▶ 英語で読み上げ</button>
 </section>
 <section id="chapter-2" aria-labelledby="chapter-2-title">
 <h2 id="chapter-2-title" lang="en">Chapter 2: The Truth</h2>
@@ -93,10 +92,8 @@
 <p>She had always believed she was an only child.</p>
 <p>But now, she realized that her family's secrets were much bigger than she had imagined.</p>
 </div>
-<button class="speak-button" type="button">▶ 英語で読み上げ</button>
 </section>
 <p lang="en"><strong>To be continued...</strong></p>
-<p class="speech-status" id="speech-status" role="status" aria-live="polite"></p>
 </article>
 <footer class="article-footer"><a class="home-link" href="./">← トップページに戻る</a></footer>
 </main>
@@ -109,57 +106,6 @@
   document.getElementById('decrease-text').addEventListener('click', function(){ size = Math.max(0.85, size - 0.1); applySize(); });
   document.getElementById('increase-text').addEventListener('click', function(){ size = Math.min(1.85, size + 0.1); applySize(); });
   document.getElementById('reset-text').addEventListener('click', function(){ size = defaultSize; applySize(); });
-
-  const status = document.getElementById('speech-status');
-  const buttons = Array.from(document.querySelectorAll('.speak-button'));
-  let activeButton = null;
-  function stopSpeech(){
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    if(activeButton){ activeButton.setAttribute('aria-pressed','false'); activeButton.textContent = '▶ 英語で読み上げ'; }
-    activeButton = null;
-  }
-  buttons.forEach(function(button){
-    button.setAttribute('aria-pressed','false');
-    button.addEventListener('click', function(){
-      if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-        status.textContent = 'このブラウザは読み上げ機能に対応していません。';
-        return;
-      }
-      if(activeButton === button && window.speechSynthesis.speaking){
-        stopSpeech();
-        status.textContent = '読み上げを停止しました。';
-        return;
-      }
-      stopSpeech();
-      const paragraph = button.previousElementSibling;
-      const text = paragraph.innerText.replace(/\s+/g,' ').trim();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = 0.9;
-      activeButton = button;
-      button.setAttribute('aria-pressed','true');
-      button.textContent = '■ 停止';
-      status.textContent = '読み上げています…';
-      utterance.onend = function(){
-        if(activeButton === button){
-          button.setAttribute('aria-pressed','false');
-          button.textContent = '▶ 英語で読み上げ';
-          activeButton = null;
-          status.textContent = '読み上げが終わりました。';
-        }
-      };
-      utterance.onerror = function(){
-        if(activeButton === button){
-          button.setAttribute('aria-pressed','false');
-          button.textContent = '▶ 英語で読み上げ';
-          activeButton = null;
-          status.textContent = '音声を再生できませんでした。端末の音量や音声設定をご確認ください。';
-        }
-      };
-      window.speechSynthesis.speak(utterance);
-    });
-  });
-  window.addEventListener('pagehide', function(){ if ('speechSynthesis' in window) window.speechSynthesis.cancel(); });
 })();
 </script>
 </body>
