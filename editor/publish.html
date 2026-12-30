@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
-<title>記事の公開 | のんびり3</title><link rel="stylesheet" href="/editor/editor.css?v=7"><script defer src="/editor/common.js?v=9"></script><script defer src="/editor/publish.js?v=6"></script></head>
+<title>記事の公開 | のんびり3</title><link rel="stylesheet" href="/editor/editor.css?v=9"><script defer src="/editor/common.js?v=10"></script><script defer src="/editor/publish.js?v=7"></script></head>
 <body><header class="top"><a class="brand" href="/editor/">のんびり3 <span>記事編集</span></a><a href="/editor/">編集に戻る</a></header>
 <main class="publish-card"><h1>変更を公開する</h1><p id="summary"></p><ul id="changedFiles"></ul>
 <section id="publishControls" hidden><div class="notice">公開後も現在の記事URLは変わりません。GitHub上に変更履歴が残ります。反映には数分かかることがあります。</div>
@@ -16,4 +16,4 @@
 <details><summary>自動入力の設定</summary><p>初回はトークンを入力し、保存するチェック項目を選んで公開してください。ブラウザが確認を表示したら保存を承認します。次回は自動入力または「保存済みトークンを使う」を利用できます。パスワードマネージャーへの保存・同期はブラウザの設定に従います。共有端末では保存しないでください。</p><p>保存ボタンが利用できないブラウザでは、パスワードマネージャーの設定からサービスのURLを <code>https://nonbiri3.github.io/</code>、ユーザー名を <code>nonbiri3</code>、パスワードを発行済みトークンとして、ご自身の端末で登録できます。</p></details>
 <label class="check"><input id="confirm" type="checkbox"> 上記の記事の変更を GitHub の main ブランチに反映する</label>
 <div class="actions"><button id="save" type="submit" class="primary">GitHubに保存・公開</button></div></form><p id="publishStatus" role="status"></p><p><a id="commitLink" hidden target="_blank" rel="noopener noreferrer">変更履歴を確認する ↗</a></p><hr>
-<h2>トークンを使わない場合</h2><p>タイトルを変えていない場合で、新しい画像がない場合は、HTMLをコピーしてGitHubの編集画面で手動保存できます。</p><div class="actions"><button id="copy">記事HTMLをコピー</button><a id="githubEdit" target="_blank" rel="noopener noreferrer">GitHubで編集 ↗</a></div><p id="manualNote" class="muted"></p></section></main></body></html>
+<h2>トークンを使わない場合</h2><p>ページ全体の編集、または記事のタイトル変更や新しい画像がない場合は、HTMLをコピーしてGitHubの編集画面で手動保存できます。</p><div class="actions"><button id="copy">記事HTMLをコピー</button><a id="githubEdit" target="_blank" rel="noopener noreferrer">GitHubで編集 ↗</a></div><p id="manualNote" class="muted"></p></section></main></body></html>

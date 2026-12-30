@@ -3,7 +3,7 @@
 (() => {
   const main = document.querySelector('main');
   const path = location.pathname;
-  if (!main || path === '/' || path === '/index.html' || path.startsWith('/editor/') || document.querySelector('.site-header')) return;
+  if (!main || path === '/' || path === '/index.html' || path === '/health.html' || path.startsWith('/editor/') || document.querySelector('.site-header')) return;
   const series = {
     dq1: ['DQ I', 'ドラクエ1'], dq2: ['DQ II', 'ドラクエ2'], dq3: ['DQ III', 'ドラクエ3'],
     romasaga1: ['RS I', 'ロマサガ1'], romasaga2: ['RS II', 'ロマサガ2']
@@ -76,8 +76,8 @@
       status.textContent = !mode.available
         ? 'このブラウザでは管理モードを利用できません。'
         : mode.enabled
-          ? 'オン：このブラウザの記事下部に編集リンクを表示します。'
-          : 'オフ：公開記事に編集リンクを表示しません。';
+          ? 'オン：このブラウザのページ下部に編集リンクを表示します。'
+          : 'オフ：公開ページに編集リンクを表示しません。';
     }
     control.addEventListener('change', () => {
       try {
@@ -96,18 +96,18 @@
     return;
   }
 
-  const match = location.pathname.match(/^\/((?:dq[123]|romasaga[12])\/[a-z0-9-]+)\/(?:index\.html)?$/);
   const main = document.querySelector('main');
-  if ((!match && location.pathname!=='/ibo.html') || !main || !main.querySelector('article')) return;
-  const articlePath = match ? match[1] + '/index.html' : 'ibo.html';
-  const ranking = document.createElement('script');
-  ranking.src = '/assets/realtime-ranking.js?v=1';
-  ranking.async = true;
-  document.head.append(ranking);
-  // Public article advertising is independent of the private management-mode preference.
-  const adScript = document.createElement('script');
-  adScript.type = 'module'; adScript.src = '/assets/amazon-ads.js?v=2';
-  document.head.append(adScript);
+  let pagePath;
+  try {pagePath=decodeURIComponent(location.pathname).slice(1);}catch{return;}
+  if(!pagePath || pagePath.endsWith('/'))pagePath+='index.html';
+  if(document.title.startsWith('ページが見つかりません'))pagePath='404.html';
+  if(!main || !/^(?!(?:editor|assets)\/)(?:[\p{L}\p{N}\p{M}_-]+\/)*[\p{L}\p{N}\p{M}_-]+\.html$/u.test(pagePath))return;
+  const game=/^(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/index\.html$/.test(pagePath);
+  const rich=game||/^(?:ibo|health|english-fiction-[a-z0-9-]+)\.html$/.test(pagePath);
+  if((game||pagePath==='ibo.html')&&main.querySelector('article')){
+    if(!document.querySelector('script[src*="/assets/realtime-ranking.js"]')){const ranking=document.createElement('script');ranking.src='/assets/realtime-ranking.js?v=1';ranking.async=true;document.head.append(ranking);}
+    if(!document.querySelector('script[src*="/assets/amazon-ads.js"]')){const adScript=document.createElement('script');adScript.type='module';adScript.src='/assets/amazon-ads.js?v=2';document.head.append(adScript);}
+  }
   let row = null;
   function refreshLink() {
     if (!readMode().enabled) {
@@ -118,8 +118,8 @@
     row = document.createElement('p');
     row.className = 'small admin-edit-link';
     const link = document.createElement('a');
-    link.href = '/editor/?article=' + encodeURIComponent(articlePath);
-    link.textContent = '記事を編集';
+    link.href = rich?'/editor/?article='+encodeURIComponent(pagePath):'/editor/pages.html?page='+encodeURIComponent(pagePath);
+    link.textContent = rich?'記事を編集':'ページを編集';
     row.append(link);
     main.append(row);
   }

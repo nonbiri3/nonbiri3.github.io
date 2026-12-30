@@ -15,3 +15,6 @@
 .library nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.library nav button{min-width:0;padding:7px 3px}
 
 .top-links{display:flex;align-items:center;gap:16px;font-size:14px}.top-links a{white-space:nowrap}@media(max-width:560px){header.top{gap:8px}.top-links{gap:8px;font-size:12px}.brand span{margin-left:5px}}
+
+/* Additional navigation tabs wrap on narrow editor screens. */
+.library nav{flex-wrap:wrap}.library nav button{flex:1 0 28%}.article-head .head-links{flex-wrap:wrap}

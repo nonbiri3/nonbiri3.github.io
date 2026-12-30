@@ -1,11 +1,16 @@
 'use strict';
 window.ArticleEditor = (() => {
   const REPO = 'nonbiri3/nonbiri3.github.io', API = 'https://api.github.com/repos/' + REPO;
-  const PATH = /^(?:ibo\.html|(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/index\.html)$/;
+  const PATH = /^(?:(?:ibo|health|english-fiction-[a-z0-9-]+)\.html|(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/index\.html)$/;
+  const PAGE_PATH = /^(?!(?:editor|assets)\/)(?:[\p{L}\p{N}\p{M}_-]+\/)*[\p{L}\p{N}\p{M}_-]+\.html$/u;
+  const encodedPath=p=>p.split('/').map(encodeURIComponent).join('/');
+  const isFiction=p=>/^english-fiction-[a-z0-9-]+\.html$/.test(p);
+  const isStandalone=p=>!p.includes('/');
+  const contentElement=doc=>doc.querySelector('article .content, article .english');
   const articleURL=p=>'/'+p.replace(/index\.html$/,'');
-  const seriesFor=p=>p==='ibo.html'?'ibo':p.split('/')[0];
-  const listFile=p=>p==='ibo.html'?'index.html':seriesFor(p)+'/index.html';
-  const imagePrefix=p=>'/assets/article-images/'+(p==='ibo.html'?'ibo/':p.replace(/index\.html$/,''));
+  const seriesFor=p=>p==='ibo.html'?'ibo':p==='health.html'||isFiction(p)?'other':p.split('/')[0];
+  const listFile=p=>isFiction(p)?'english-fiction.html':isStandalone(p)?'index.html':seriesFor(p)+'/index.html';
+  const imagePrefix=p=>'/assets/article-images/'+(isStandalone(p)?p.replace(/\.html$/,'')+'/':p.replace(/index\.html$/,''));
   const KEY = 'nonbiri3-editor-draft-v1';
   const $ = id => document.getElementById(id);
   const parse = html => new DOMParser().parseFromString(html,'text/html');
@@ -28,7 +33,7 @@ window.ArticleEditor = (() => {
   function parseTime(str){const p=String(str).trim().split(':');if(!p.length||p.length>3||p.some(x=>!/^\d+$/.test(x)))throw Error('再生位置を 1:23 または 83 の形式で入力してください。');if(p.slice(1).some(x=>Number(x)>=60))throw Error('分・秒の値は60未満にしてください。');const n=p.reduce((a,x)=>a*60+Number(x),0);if(!Number.isSafeInteger(n)||n<0||n>86400)throw Error('再生位置が範囲外です。');return n;}
   function sourceHTML(doc){return '<!doctype html>\n'+doc.documentElement.outerHTML+'\n';}
   function updateArticle(original, title, description, content) {
-    const doc=parse(original),h=doc.querySelector('article h1'),body=doc.querySelector('article .content');if(!h||!body)throw Error('記事の形式を確認できません。');
+    const doc=parse(original),h=doc.querySelector('article h1'),body=contentElement(doc);if(!h||!body)throw Error('記事の形式を確認できません。');
     const old=h.textContent;
     if(title!==old){
       h.textContent=title;
@@ -53,12 +58,12 @@ window.ArticleEditor = (() => {
     return result;
   }
   async function getFile(path,ref='main',token=''){
-    const x=await github('/contents/'+path+'?ref='+encodeURIComponent(ref),token);
+    const x=await github('/contents/'+encodedPath(path)+'?ref='+encodeURIComponent(ref),token);
     if(x.type!=='file'||x.encoding!=='base64')throw Error('ファイルを読み込めません。');
     const bytes=Uint8Array.from(atob(x.content.replace(/\s/g,'')),c=>c.charCodeAt(0));return {sha:x.sha,html:new TextDecoder().decode(bytes)};
   }
-  function readDraft(){try{const d=JSON.parse(sessionStorage.getItem(KEY));return d&&PATH.test(d.path)&&typeof d.original==='string'&&typeof d.content==='string'&&typeof d.title==='string'?d:null;}catch{return null;}}
-  const IMAGE_PATH=/^\/assets\/article-images\/(?:ibo|(?:dq[123]|romasaga[12])\/[a-z0-9-]+)\/[a-f0-9]{64}\.(png|webp|jpg)$/;
+  function readDraft(){try{const d=JSON.parse(sessionStorage.getItem(KEY));return d&&(d.mode==='source'?PAGE_PATH.test(d.path):PATH.test(d.path))&&typeof d.original==='string'&&typeof d.content==='string'&&typeof d.title==='string'?d:null;}catch{return null;}}
+  const IMAGE_PATH=/^\/assets\/article-images\/(?:ibo|health|english-fiction-[a-z0-9-]+|(?:dq[123]|romasaga[12])\/[a-z0-9-]+)\/[a-f0-9]{64}\.(png|webp|jpg)$/;
   // Preserve the original photos already published on ibo.html without re-uploading them.
   const IBO_IMAGES=new Set(['1-583x1024.jpg','2.png','image-9.png','3-768x1024.jpg','ibo2-1.jpg','ibo2-2.jpg','ibo2-3.jpg','ibo2-4.jpg','ibo4.png'].map(n=>'/images/'+n));
   function legacyImage(p,article){if(article!=='ibo.html'||typeof p!=='string')return null;const safe=p.startsWith('/')?p:'/'+p;return IBO_IMAGES.has(safe)?safe:null;}
@@ -85,5 +90,5 @@ window.ArticleEditor = (() => {
   }
   function dataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('画像を読み込めません。'));r.readAsDataURL(blob);});}
   async function assetHash(blob){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}
-  return {REPO,API,PATH,articleURL,seriesFor,listFile,imagePrefix,legacyImage,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft,validAsset,imagePaths,loadImages,clearImages,saveDraft,dataURL,assetHash};
+  return {REPO,API,PATH,PAGE_PATH,encodedPath,isStandalone,isFiction,contentElement,articleURL,seriesFor,listFile,imagePrefix,legacyImage,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft,validAsset,imagePaths,loadImages,clearImages,saveDraft,dataURL,assetHash};
 })();
