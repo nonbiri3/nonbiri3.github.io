@@ -3,7 +3,7 @@
  const form=document.getElementById('portal-search'),input=document.getElementById('portal-query'),panel=document.getElementById('search-results'),status=document.getElementById('search-status'),list=document.getElementById('search-results-list'),more=document.getElementById('more-results'),clear=document.getElementById('clear-search');
  if(!form||!input||!panel)return;
  const groups={dq1:'ドラクエ1',dq2:'ドラクエ2',dq3:'ドラクエ3',romasaga1:'ロマサガ1',romasaga2:'ロマサガ2'};
- const safe=/^\/(?:((?:dq[123]|romasaga[12])\/[a-z0-9-]+\/)|(?:ibo|english|english-fiction)\.html)$/;
+ const safe=/^\/(?:((?:dq[123]|romasaga[12])\/[a-z0-9-]+\/)|(?:ibo|english|english-fiction|health)\.html)$/;
  const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
  let promise=null, revision=0, timer=null, results=[],limit=12;
  function load(){

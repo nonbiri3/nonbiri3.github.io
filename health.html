@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>美容と健康｜のんびり3</title>
+<meta name="description" content="白髪、髪、肌、筋肉、鼻詰まりの改善を目指す生活習慣・運動・スキンケアの記録。毎日のチェックリスト。">
+<link rel="canonical" href="https://nonbiri3.github.io/health.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="のんびり3"><meta property="og:title" content="美容と健康｜のんびり3"><meta property="og:url" content="https://nonbiri3.github.io/health.html"><meta property="og:locale" content="ja_JP">
+<link rel="stylesheet" href="/assets/portal.css?v=4">
+<style>
+.health-layout{max-width:1000px}
+.breadcrumb{font-size:13px;color:#68718a;margin-bottom:16px}
+.breadcrumb a{text-decoration:underline;text-underline-offset:3px}
+.wellness-hero{padding:32px 34px;border:1px solid #cfe7df;border-radius:18px;background:linear-gradient(115deg,#e5f4ed,#f3faf6);display:flex;align-items:center;justify-content:space-between;gap:24px}
+.wellness-hero h1{font-size:clamp(27px,4vw,38px);line-height:1.25;font-weight:850;color:#225944;letter-spacing:.02em}
+.wellness-hero p{margin-top:10px;color:#436b5c;font-size:15px}
+.wellness-hero .hero-note{font-size:13px;margin-top:8px}
+.hero-emblem{width:94px;height:94px;border-radius:50%;background:#fff9;display:grid;place-items:center;color:#367d65;font-size:48px;flex:0 0 94px}
+.health-section{margin-top:28px;scroll-margin:12px}
+.health-section h2{font-size:22px;line-height:1.4;margin-bottom:13px;color:#25365f;font-weight:850}
+.goal-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;margin:0;padding:0;gap:10px}
+.goal-list li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 12px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.goal-list strong{color:#27755c;font-size:13px;line-height:1.5}
+.goal-list span{font-size:14px;font-weight:800;line-height:1.5}
+.tracker{padding:20px 24px;display:grid;gap:15px}
+.tracker-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.tracker-top h2{margin:0}
+.date-control{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.date-control button,.reset-button{color:var(--navy);background:#fff;border:1px solid #cbd5e2;border-radius:8px;padding:7px 12px;font-weight:700;font-size:13px;min-height:40px}
+.date-control button:disabled{opacity:.45;cursor:default}
+.date-control input{border:1px solid #cbd5e2;background:#fff;color:#25365f;border-radius:8px;padding:6px 8px;min-height:40px;max-width:100%;font-size:14px}
+.progress-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:#52635c}
+.progress-label strong{color:#216a51;font-size:24px;font-variant-numeric:tabular-nums}
+progress{display:block;width:100%;height:10px;border:0;appearance:none;overflow:hidden;border-radius:999px;background:#e7ecea;margin-top:8px}
+progress::-webkit-progress-bar{background:#e7ecea}progress::-webkit-progress-value{background:#36866b;border-radius:999px}progress::-moz-progress-bar{background:#36866b;border-radius:999px}
+.tracker .small-note{color:#68718a;font-size:12px;margin-top:7px}
+.habit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:15px;align-items:start}
+.habit-card{--group:#26775b;--pale:#e8f5ee;background:#fff;border:1px solid var(--line);border-top:4px solid var(--group);border-radius:15px;overflow:hidden;box-shadow:0 2px 5px #24365c08}
+.habit-card.blue{--group:#3264b4;--pale:#eef4ff}.habit-card.rose{--group:#ac4e77;--pale:#fdf0f6}.habit-card.amber{--group:#956421;--pale:#fff5e5}
+.card-heading{background:var(--pale);padding:15px 19px 12px;display:flex;justify-content:space-between;align-items:start;gap:10px}
+.card-heading h3{font-size:17px;color:var(--group);line-height:1.4}
+.card-heading p{font-size:12px;color:#5c6678;margin-top:5px}
+.group-count{white-space:nowrap;color:var(--group);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.habit-list{list-style:none;margin:0;padding:5px 18px 9px}
+.habit-list li+li{border-top:1px solid #edf0f4}
+.habit-list label{display:flex;align-items:center;gap:12px;padding:11px 3px;min-height:48px;font-size:15px;font-weight:650;cursor:pointer}
+.habit-list input{margin:0;width:22px;height:22px;flex:0 0 22px;accent-color:var(--group)}
+.habit-list label:has(input:checked){color:var(--group)}
+.habit-list label:has(input:checked) span{font-weight:800}
+.habit-list label:hover{background:#f7f9fc}
+.record-actions{display:flex;gap:12px;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap}
+.record-actions p{font-size:12px;color:#68718a;flex:1;min-width:170px}
+.caution{border-left:4px solid #d8a550;color:#536079;font-size:13px;line-height:1.75}
+.caution h2{font-size:16px;margin:0 0 7px}.caution p+p{margin-top:7px}.caution a{color:#2459b5;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:720px){.goal-list{grid-template-columns:repeat(2,minmax(0,1fr))}.goal-list li:last-child{grid-column:auto}.wellness-hero{padding:24px 20px}.hero-emblem{width:66px;height:66px;flex-basis:66px;font-size:33px}.habit-grid{gap:12px}.tracker{padding:18px}}
+@media(max-width:520px){.wellness-hero{padding:20px 16px}.hero-emblem{display:none}.health-section{margin-top:23px}.health-section h2{font-size:20px}.habit-grid{grid-template-columns:1fr}.goal-list{gap:8px}.goal-list li{padding:12px 10px}.tracker-top{align-items:flex-start}.date-control{gap:6px;width:100%}.date-control input{flex:1;min-width:118px}.date-control button{padding-inline:9px}.record-actions{align-items:flex-start}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">本文に移動</a>
+<header class="site-header"><div class="header-inner"><a href="/" class="brand"><span class="brand-icon" aria-hidden="true">✦</span><span class="health-brand" style="font-size:clamp(28px,4vw,32px);line-height:1.1;color:#263a70;font-weight:900">のんびり<span style="color:#e58b29">3</span></span></a><p class="header-description">レトロゲーム攻略・プレイ記録と日々の体験記</p><a class="channel-link" href="https://www.youtube.com/@%E3%81%AE%E3%82%93%E3%81%B3%E3%82%8A%E3%83%96%E3%83%AD%E3%82%B0" rel="noopener">▶ YouTube</a></div>
+<nav class="nav-wrap" aria-label="サイトメニュー"><div class="nav-inner"><a href="/">ホーム</a><a href="/dq1/">ドラクエ1</a><a href="/dq2/">ドラクエ2</a><a href="/dq3/">ドラクエ3</a><a href="/romasaga1/">ロマサガ1</a><a href="/romasaga2/">ロマサガ2</a><a href="/#other">その他の記事</a><a href="/health.html" aria-current="page">美容と健康</a></div></nav></header>
+<main id="main" class="layout health-layout">
+<p class="breadcrumb"><a href="/">ホーム</a> / 美容と健康</p>
+<section class="wellness-hero"><div><h1>美容と健康</h1><p>髪・肌・体を整える。毎日の小さな習慣を記録するページ。</p><p class="hero-note">できたことを、無理なく積み重ねていこう。</p></div><div class="hero-emblem" aria-hidden="true">✚</div></section>
+<section class="health-section" aria-labelledby="goal-title"><h2 id="goal-title">目標</h2><ul class="goal-list"><li><strong>白髪</strong><span>白髪を改善したい</span></li><li><strong>髪</strong><span>髪を増やす</span></li><li><strong>肌</strong><span>肌を若返らせたい</span></li><li><strong>筋肉</strong><span>筋肉をつける</span></li><li><strong>鼻</strong><span>鼻詰まりを改善したい</span></li></ul></section>
+<section class="health-section" aria-labelledby="tracker-title">
+<div class="panel tracker">
+<div class="tracker-top"><h2 id="tracker-title">やること・毎日の記録</h2><div class="date-control"><button type="button" id="prev-date" aria-label="前日">‹ 前日</button><input id="record-date" type="date" aria-label="記録する日付"><button type="button" id="next-date" aria-label="翌日">翌日 ›</button><button type="button" id="today-date">今日</button></div></div>
+<div><div class="progress-label"><span>生活習慣・運動・スキンケアの記録</span><strong id="habit-count" aria-live="polite">0 / 14 件</strong></div><progress id="habit-progress" max="14" value="0" aria-label="チェックした習慣の数"></progress><p class="small-note">すべてを毎日行う必要はありません。体調や休養日に合わせて記録しましょう。</p></div>
+</div>
+<noscript><p>チェックの保存と日付の切り替えには JavaScript が必要です。</p></noscript>
+<div class="habit-grid"><section class="habit-card mint" data-group="lifestyle" aria-labelledby="lifestyle-title"><div class="card-heading"><div><h3 id="lifestyle-title">生活習慣</h3><p>控えたいことの記録</p></div><span class="group-count" aria-hidden="true">0 / 3</span></div><ul class="habit-list"><li><label><input type="checkbox" data-habit="alcohol"><span>お酒を飲まない</span></label></li><li><label><input type="checkbox" data-habit="coffee"><span>コーヒーを飲まない</span></label></li><li><label><input type="checkbox" data-habit="sweets"><span>甘い物を食べない</span></label></li></ul></section><section class="habit-card blue" data-group="exercise" aria-labelledby="exercise-title"><div class="card-heading"><div><h3 id="exercise-title">運動・筋トレ</h3><p>体調に合わせて。休養日も大切に。</p></div><span class="group-count" aria-hidden="true">0 / 8</span></div><ul class="habit-list"><li><label><input type="checkbox" data-habit="walk"><span>歩く</span></label></li><li><label><input type="checkbox" data-habit="breath"><span>深呼吸</span></label></li><li><label><input type="checkbox" data-habit="jog"><span>ジョギング</span></label></li><li><label><input type="checkbox" data-habit="squat"><span>スクワット</span></label></li><li><label><input type="checkbox" data-habit="pushup"><span>腕立て</span></label></li><li><label><input type="checkbox" data-habit="pullup"><span>懸垂</span></label></li><li><label><input type="checkbox" data-habit="calf"><span>ふくらはぎ</span></label></li><li><label><input type="checkbox" data-habit="glute"><span>おしり</span></label></li></ul></section><section class="habit-card rose" data-group="skin" aria-labelledby="skin-title"><div class="card-heading"><div><h3 id="skin-title">スキンケア</h3><p>肌の状態に合わせて記録</p></div><span class="group-count" aria-hidden="true">0 / 3</span></div><ul class="habit-list"><li><label><input type="checkbox" data-habit="lotion"><span>化粧水</span></label></li><li><label><input type="checkbox" data-habit="emulsion"><span>乳液</span></label></li><li><label><input type="checkbox" data-habit="retinol"><span>レチノール</span></label></li></ul></section><section class="habit-card amber" data-group="medicine" aria-labelledby="medicine-title"><div class="card-heading"><div><h3 id="medicine-title">薬・サプリメント</h3><p>実際に使用したものだけを記録（達成率には含めません）</p></div><span class="group-count" aria-hidden="true">0 / 4</span></div><ul class="habit-list"><li><label><input type="checkbox" data-habit="zinc"><span>亜鉛</span></label></li><li><label><input type="checkbox" data-habit="ebios"><span>エビオス錠</span></label></li><li><label><input type="checkbox" data-habit="finasteride"><span>フィナステリド</span></label></li><li><label><input type="checkbox" data-habit="minoxidil"><span>ミノキシジル</span></label></li></ul></section></div>
+<div class="record-actions"><p id="save-status" role="status">記録はこのブラウザに保存されます。サイトには送信しません。</p><button type="button" class="reset-button" id="reset-record">選択日の記録をリセット</button></div>
+</section>
+<section class="health-section panel caution"><h2>記録について</h2><p>これは個人の目標・習慣のチェックリストです。目標の達成や症状の治癒を保証するものではありません。食事は必要な栄養をしっかり取り、無理な制限はしないようにしましょう。</p><p>薬やサプリメントは医師・薬剤師の指示や説明書に従って使用し、自己判断で開始・増量しないでください。フィナステリドやミノキシジルについては、皮膚科で相談し、用法を確認しましょう。症状が続く鼻詰まりは耳鼻咽喉科に相談してください。</p><p>参考：<a href="https://qa.dermatol.or.jp/qa11/q07" rel="noopener">日本皮膚科学会「脱毛症の治療」</a></p></section>
+</main>
+<footer class="site-footer"><div><a href="/" class="footer-brand">のんびり3</a><span>美容と健康</span><a href="#main">ページ上部へ ↑</a></div></footer>
+<script>
+'use strict';
+(() => {
+  const inputs=[...document.querySelectorAll('[data-habit]')], date=document.getElementById('record-date');
+  const prev=document.getElementById('prev-date'), next=document.getElementById('next-date'), todayButton=document.getElementById('today-date');
+  const progress=document.getElementById('habit-progress'), count=document.getElementById('habit-count'), saveStatus=document.getElementById('save-status');
+  const key='nonbiri3-wellness-record-v1';
+  let records=Object.create(null), storageOk=true, selectedDate='';
+  function localDate(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+  function read(){
+    try {const raw=localStorage.getItem(key); if(raw){const data=JSON.parse(raw);if(data && typeof data==='object' && !Array.isArray(data)) records=data;}}
+    catch {storageOk=false;}
+  }
+  function render(){
+    const habits=inputs.filter(el=>el.closest('.habit-card').dataset.group!=='medicine');
+    const done=habits.filter(el=>el.checked).length;
+    count.textContent=done+' / '+habits.length+' 件';
+    progress.max=habits.length; progress.value=done;
+    for(const card of document.querySelectorAll('.habit-card')){
+      const list=[...card.querySelectorAll('input')];
+      card.querySelector('.group-count').textContent=list.filter(x=>x.checked).length+' / '+list.length;
+    }
+    next.disabled=selectedDate>=localDate();
+    if(!storageOk)saveStatus.textContent='保存できない設定です。ページを閉じると記録は消えます。';
+  }
+  function loadDate(value){
+    date.max=localDate();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value>date.max)value=date.max;
+    date.value=value;selectedDate=date.value||date.max;date.value=selectedDate;
+    const record=Object.prototype.hasOwnProperty.call(records,selectedDate)?records[selectedDate]:null;
+    for(const el of inputs)el.checked=Array.isArray(record)&&record.includes(el.dataset.habit);
+    if(storageOk)saveStatus.textContent='記録はこのブラウザに保存されます。サイトには送信しません。';
+    render();
+  }
+  function save(){
+    const checked=inputs.filter(el=>el.checked).map(el=>el.dataset.habit);
+    if(checked.length)records[selectedDate]=checked;else delete records[selectedDate];
+    try{localStorage.setItem(key,JSON.stringify(records));storageOk=true;saveStatus.textContent='このブラウザに保存しました。サイトには送信しません。';}catch{storageOk=false;}
+    render();
+  }
+  function move(delta){
+    const parts=selectedDate.split('-').map(Number), d=new Date(parts[0],parts[1]-1,parts[2],12);
+    d.setDate(d.getDate()+delta);loadDate(localDate(d));
+  }
+  read();loadDate(localDate());
+  for(const input of inputs)input.addEventListener('change',save);
+  prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
+  todayButton.addEventListener('click',()=>loadDate(localDate()));
+  date.addEventListener('change',()=>loadDate(date.value));
+  document.getElementById('reset-record').addEventListener('click',()=>{
+    if(!window.confirm(selectedDate+' のチェックをすべて消しますか？'))return;
+    for(const input of inputs)input.checked=false;
+    save();
+  });
+})();</script>
+</body>
+</html>
