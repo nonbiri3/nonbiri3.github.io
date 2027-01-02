@@ -124,3 +124,9 @@ main .content .nb-amazon-ad .nb-ad-text-link{text-decoration:underline}
 }
 
 body[data-series="ibo"] main .content img.article-image[width]{width:auto}
+
+body[data-series="dq4"],body:has(.breadcrumbs a[href="/dq4/"]){--series-color:#a13c45;--series-pale:#fff0f1;--series-edge:#f1d5d9}
+main .article-list:has(li)+.series-empty{display:none}
+main .series-empty{padding:18px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+
+main:has(.article-list:not(:has(li))) .article-filter{display:none}

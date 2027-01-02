@@ -24,7 +24,7 @@ export function cleanConfig(raw){
  return {version:1,enabled:raw.enabled,maxPerPage:raw.maxPerPage,groups:Object.fromEntries(GROUPS.map(x=>[x,raw.groups[x]])),ads};
 }
 export function articleGroup(path){
- if(/^\/(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/(?:index\.html)?$/.test(path))return 'games';
+ if(/^\/(?:dq[1234]|romasaga[12])\/[a-z0-9-]+\/(?:index\.html)?$/.test(path))return 'games';
  if(path==='/ibo.html')return 'ibo';
  if(['/english.html','/english-fiction.html'].includes(path))return 'english';
  return null;

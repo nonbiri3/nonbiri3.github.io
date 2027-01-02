@@ -29,3 +29,6 @@ a{color:inherit;text-decoration:none;overflow-wrap:anywhere}a:focus-visible,butt
 .random-status{color:var(--muted);font-size:12px;margin:4px 0 8px}
 @media(max-width:780px){.random-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.random-panel{margin-top:16px}}
 @media(max-width:520px){.random-grid{gap:8px}.random-card-text{padding:8px;font-size:12px}.random-heading{gap:8px}.random-button{font-size:11px;padding:6px 8px}}
+
+/* Dragon Quest IV */
+.series-card.red{--color:#a13c45;--pale:#fff0f1;--edge:#f1d5d9}.chip-6{background:#b74d57}.hero-art .chip-4,.hero-art .chip-5{grid-column:auto;margin-left:0}.series-card .series-picks:not(:has(li)){min-height:0;padding:0}.series-card .series-picks:has(li)+.series-empty{display:none}.series-card .series-empty{margin:0;min-height:105px;padding:18px 16px;color:var(--muted);font-size:13px}@media(max-width:520px){.series-card .series-empty{min-height:0;padding:14px}}

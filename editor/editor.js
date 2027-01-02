@@ -8,7 +8,7 @@
   const setVideoStatus=(s,error=false)=>{vstatus.textContent=s;vstatus.classList.toggle('error',error);};
   const mark=()=>{if(!suppress){dirty=true;setStatus('未保存の変更があります。');}};
   const guard=()=>!dirty||confirm('未保存の変更があります。移動しますか？');
-  const docPath = href => {try{const u=new URL(href,location.origin);if(u.origin!==location.origin)return null;if(A.PATH.test(u.pathname.slice(1)))return u.pathname.slice(1);return /^\/(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/$/.test(u.pathname)?u.pathname.slice(1)+'index.html':null;}catch{return null;}};
+  const docPath = href => {try{const u=new URL(href,location.origin);if(u.origin!==location.origin)return null;if(A.PATH.test(u.pathname.slice(1)))return u.pathname.slice(1);return /^\/(?:dq[1234]|romasaga[12])\/[a-z0-9-]+\/$/.test(u.pathname)?u.pathname.slice(1)+'index.html':null;}catch{return null;}};
   async function loadList(next){
     const version=++listVersion;series=next;
     for(const b of $('series').querySelectorAll('button'))b.classList.toggle('selected',b.dataset.series===series);

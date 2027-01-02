@@ -3,7 +3,7 @@
   if (window.__nonbiri3ArticleThumbs) return;
   window.__nonbiri3ArticleThumbs = true;
   const selector = '.series-picks a, .popular-list a, .other-grid a, #search-results-list a, .article-list a, .article-nav a';
-  const pathPattern = /^\/(?:((?:dq[123]|romasaga[12])\/[a-z0-9-]+\/)|(?:ibo|english|english-fiction)\.html)$/;
+  const pathPattern = /^\/(?:((?:dq[1234]|romasaga[12])\/[a-z0-9-]+\/)|(?:ibo|english|english-fiction)\.html)$/;
   // Article-specific choices based on the actual screenshots, captions and article topics.
   const preferred = {
   "/dq1/cursed-belt/": "/assets/article-images/dq1/cursed-belt/144c72504e3be1ca49602e66a0f1bb284cb3ed0f6e2106f09521fc786e49c027.webp",

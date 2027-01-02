@@ -5,7 +5,7 @@
   const path = location.pathname;
   if (!main || path === '/' || path === '/index.html' || path === '/health.html' || path.startsWith('/editor/') || document.querySelector('.site-header')) return;
   const series = {
-    dq1: ['DQ I', 'ドラクエ1'], dq2: ['DQ II', 'ドラクエ2'], dq3: ['DQ III', 'ドラクエ3'],
+    dq1: ['DQ I', 'ドラクエ1'], dq2: ['DQ II', 'ドラクエ2'], dq3: ['DQ III', 'ドラクエ3'], dq4: ['DQ IV', 'ドラクエ4'],
     romasaga1: ['RS I', 'ロマサガ1'], romasaga2: ['RS II', 'ロマサガ2']
   };
   const key = path.split('/')[1];
@@ -17,7 +17,7 @@
   if (!article && !list) return;
   document.body.dataset.series = category;
   if (!main.id) main.id = 'main';
-  main.insertAdjacentHTML('beforebegin', "<a class=\"skip-link\" href=\"#main\">本文に移動</a>\n<header class=\"site-header\">\n  <div class=\"header-inner\">\n    <a href=\"/\" class=\"brand\"><span class=\"brand-icon\" aria-hidden=\"true\">✦</span><span class=\"brand-name\">のんびり<span>3</span></span></a>\n    <p class=\"header-description\">レトロゲーム攻略・プレイ記録と日々の体験記</p>\n    <a class=\"channel-link\" href=\"https://www.youtube.com/@%E3%81%AE%E3%82%93%E3%81%B3%E3%82%8A%E3%83%96%E3%83%AD%E3%82%B0\" rel=\"noopener\"><span aria-hidden=\"true\">▶</span> YouTube</a>\n  </div>\n  <nav class=\"nav-wrap\" aria-label=\"ゲームシリーズ\"><div class=\"nav-inner\">\n    <a href=\"/\" class=\"home-nav\">ホーム</a><a href=\"/dq1/\">ドラクエ1</a><a href=\"/dq2/\">ドラクエ2</a><a href=\"/dq3/\">ドラクエ3</a><a href=\"/romasaga1/\">ロマサガ1</a><a href=\"/romasaga2/\">ロマサガ2</a><a href=\"/#popular-title\">人気記事</a><a href=\"/#other\">その他の記事</a>\n  </div></nav>\n</header>");
+  main.insertAdjacentHTML('beforebegin', "<a class=\"skip-link\" href=\"#main\">本文に移動</a>\n<header class=\"site-header\">\n  <div class=\"header-inner\">\n    <a href=\"/\" class=\"brand\"><span class=\"brand-icon\" aria-hidden=\"true\">✦</span><span class=\"brand-name\">のんびり<span>3</span></span></a>\n    <p class=\"header-description\">レトロゲーム攻略・プレイ記録と日々の体験記</p>\n    <a class=\"channel-link\" href=\"https://www.youtube.com/@%E3%81%AE%E3%82%93%E3%81%B3%E3%82%8A%E3%83%96%E3%83%AD%E3%82%B0\" rel=\"noopener\"><span aria-hidden=\"true\">▶</span> YouTube</a>\n  </div>\n  <nav class=\"nav-wrap\" aria-label=\"ゲームシリーズ\"><div class=\"nav-inner\">\n    <a href=\"/\" class=\"home-nav\">ホーム</a><a href=\"/dq1/\">ドラクエ1</a><a href=\"/dq2/\">ドラクエ2</a><a href=\"/dq3/\">ドラクエ3</a><a href=\"/dq4/\">ドラクエ4</a><a href=\"/romasaga1/\">ロマサガ1</a><a href=\"/romasaga2/\">ロマサガ2</a><a href=\"/#popular-title\">人気記事</a><a href=\"/#other\">その他の記事</a>\n  </div></nav>\n</header>");
   main.insertAdjacentHTML('afterend', "<footer class=\"site-footer\"><div><a href=\"/\" class=\"footer-brand\">のんびり3</a><span>レトロゲーム攻略・プレイ記録</span><a href=\"#main\">ページ上部へ ↑</a></div></footer>");
   const nav = document.querySelector('.site-header .nav-inner');
   if (nav) {
@@ -102,7 +102,7 @@
   if(!pagePath || pagePath.endsWith('/'))pagePath+='index.html';
   if(document.title.startsWith('ページが見つかりません'))pagePath='404.html';
   if(!main || !/^(?!(?:editor|assets)\/)(?:[\p{L}\p{N}\p{M}_-]+\/)*[\p{L}\p{N}\p{M}_-]+\.html$/u.test(pagePath))return;
-  const game=/^(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/index\.html$/.test(pagePath);
+  const game=/^(?:dq[1234]|romasaga[12])\/[a-z0-9-]+\/index\.html$/.test(pagePath);
   const rich=game||/^(?:ibo|health|english-fiction-[a-z0-9-]+)\.html$/.test(pagePath);
   if((game||pagePath==='ibo.html')&&main.querySelector('article')){
     if(!document.querySelector('script[src*="/assets/realtime-ranking.js"]')){const ranking=document.createElement('script');ranking.src='/assets/realtime-ranking.js?v=1';ranking.async=true;document.head.append(ranking);}

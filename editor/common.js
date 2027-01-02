@@ -1,7 +1,7 @@
 'use strict';
 window.ArticleEditor = (() => {
   const REPO = 'nonbiri3/nonbiri3.github.io', API = 'https://api.github.com/repos/' + REPO;
-  const PATH = /^(?:(?:ibo|health|english-fiction-[a-z0-9-]+)\.html|(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/index\.html)$/;
+  const PATH = /^(?:(?:ibo|health|english-fiction-[a-z0-9-]+)\.html|(?:dq[1234]|romasaga[12])\/[a-z0-9-]+\/index\.html)$/;
   const PAGE_PATH = /^(?!(?:editor|assets)\/)(?:[\p{L}\p{N}\p{M}_-]+\/)*[\p{L}\p{N}\p{M}_-]+\.html$/u;
   const encodedPath=p=>p.split('/').map(encodeURIComponent).join('/');
   const isFiction=p=>/^english-fiction-[a-z0-9-]+\.html$/.test(p);
@@ -63,7 +63,7 @@ window.ArticleEditor = (() => {
     const bytes=Uint8Array.from(atob(x.content.replace(/\s/g,'')),c=>c.charCodeAt(0));return {sha:x.sha,html:new TextDecoder().decode(bytes)};
   }
   function readDraft(){try{const d=JSON.parse(sessionStorage.getItem(KEY));return d&&(d.mode==='source'?PAGE_PATH.test(d.path):PATH.test(d.path))&&typeof d.original==='string'&&typeof d.content==='string'&&typeof d.title==='string'?d:null;}catch{return null;}}
-  const IMAGE_PATH=/^\/assets\/article-images\/(?:ibo|health|english-fiction-[a-z0-9-]+|(?:dq[123]|romasaga[12])\/[a-z0-9-]+)\/[a-f0-9]{64}\.(png|webp|jpg)$/;
+  const IMAGE_PATH=/^\/assets\/article-images\/(?:ibo|health|english-fiction-[a-z0-9-]+|(?:dq[1234]|romasaga[12])\/[a-z0-9-]+)\/[a-f0-9]{64}\.(png|webp|jpg)$/;
   // Preserve the original photos already published on ibo.html without re-uploading them.
   const IBO_IMAGES=new Set(['1-583x1024.jpg','2.png','image-9.png','3-768x1024.jpg','ibo2-1.jpg','ibo2-2.jpg','ibo2-3.jpg','ibo2-4.jpg','ibo4.png'].map(n=>'/images/'+n));
   function legacyImage(p,article){if(article!=='ibo.html'||typeof p!=='string')return null;const safe=p.startsWith('/')?p:'/'+p;return IBO_IMAGES.has(safe)?safe:null;}

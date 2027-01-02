@@ -3,8 +3,8 @@
   if (window.top !== window.self || location.origin !== 'https://nonbiri3.github.io') return;
   const api = 'https://nonbiri3-ranking.kazdance.workers.dev';
   const pathname = location.pathname.replace(/\/index\.html$/, '/');
-  const articlePattern = /^\/(?:((?:dq[123]|romasaga[12])\/[a-z0-9-]+\/)|(?:ibo|english|english-fiction)\.html)$/;
-  const categories = {dq1:'ドラクエ1',dq2:'ドラクエ2',dq3:'ドラクエ3',romasaga1:'ロマサガ1',romasaga2:'ロマサガ2'};
+  const articlePattern = /^\/(?:((?:dq[1234]|romasaga[12])\/[a-z0-9-]+\/)|(?:ibo|english|english-fiction)\.html)$/;
+  const categories = {dq1:'ドラクエ1',dq2:'ドラクエ2',dq3:'ドラクエ3',dq4:'ドラクエ4',romasaga1:'ロマサガ1',romasaga2:'ロマサガ2'};
   if (articlePattern.test(pathname)) {
     // Same browser and article: count at most once per 30 minutes.
     // No visitor ID, cookies, full URL, query string, referrer or IP is sent by our code.

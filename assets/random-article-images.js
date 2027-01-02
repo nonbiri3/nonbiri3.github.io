@@ -4,8 +4,8 @@
   const status = document.getElementById('random-status');
   const button = document.getElementById('random-refresh');
   if (!list || !status || !button) return;
-  const categories = {dq1:'ドラクエ1',dq2:'ドラクエ2',dq3:'ドラクエ3',romasaga1:'ロマサガ1',romasaga2:'ロマサガ2'};
-  const articlePath = /^\/(?:dq[123]|romasaga[12])\/[a-z0-9-]+\/$/;
+  const categories = {dq1:'ドラクエ1',dq2:'ドラクエ2',dq3:'ドラクエ3',dq4:'ドラクエ4',romasaga1:'ロマサガ1',romasaga2:'ロマサガ2'};
+  const articlePath = /^\/(?:dq[1234]|romasaga[12])\/[a-z0-9-]+\/$/;
   const shuffle = values => {
     const a = [...values];
     for (let i=a.length-1;i>0;i--) {const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
