@@ -2,6 +2,9 @@
 window.ArticleEditor = (() => {
   const REPO = 'nonbiri3/nonbiri3.github.io', API = 'https://api.github.com/repos/' + REPO;
   const PATH = /^(?:(?:ibo|health|english-fiction-[a-z0-9-]+)\.html|(?:dq[1234]|romasaga[12])\/[a-z0-9-]+\/index\.html)$/;
+  const GAME_SERIES={dq1:'ドラゴンクエスト I',dq2:'ドラゴンクエスト II',dq3:'ドラゴンクエスト III',dq4:'ドラゴンクエスト IV',romasaga1:'ロマンシング サガ I',romasaga2:'ロマンシング サガ II'};
+  const NEW_PATH=/^(?:dq[1234]|romasaga[12])\/[a-z0-9]+(?:-[a-z0-9]+)*\/index\.html$/;
+  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const PAGE_PATH = /^(?!(?:editor|assets)\/)(?:[\p{L}\p{N}\p{M}_-]+\/)*[\p{L}\p{N}\p{M}_-]+\.html$/u;
   const encodedPath=p=>p.split('/').map(encodeURIComponent).join('/');
   const isFiction=p=>/^english-fiction-[a-z0-9-]+\.html$/.test(p);
@@ -16,6 +19,16 @@ window.ArticleEditor = (() => {
   const parse = html => new DOMParser().parseFromString(html,'text/html');
   const escape = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const validID = x => /^[\w-]{11}$/.test(x || '');
+  function newArticle(path,title,date=today()){
+    if(!NEW_PATH.test(path)||!title.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('新規記事の入力内容を確認してください。');
+    const series=seriesFor(path),name=GAME_SERIES[series],url='https://nonbiri3.github.io'+articleURL(path),t=escape(title),n=escape(name);
+    return '<!doctype html>\n<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+      '<title>'+t+'｜'+n+'｜のんびり3</title><meta name="description" content=""><link rel="stylesheet" href="/assets/game.css?v=6"><link rel="canonical" href="'+url+'">'+
+      '<meta property="og:type" content="article"><meta property="og:site_name" content="のんびり3"><meta property="og:title" content="'+t+'｜'+n+'"><meta property="og:description" content=""><meta property="og:url" content="'+url+'"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="'+date+'">'+
+      '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WZ8475WH"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());</script>'+
+      '<script defer src="/assets/admin-mode.js?v=7"></script></head><body><main><nav aria-label="パンくずリスト" class="breadcrumbs"><a href="/">トップページ</a><span aria-hidden="true">›</span><a href="/'+series+'/">'+n+'</a></nav>'+
+      '<article><header><h1>'+t+'</h1><p class="meta">'+n+' ・ <time datetime="'+date+'">'+date+'</time></p></header><div class="content"></div></article><nav class="article-nav" aria-label="前後の記事"><span></span><span></span></nav><p class="small"><a href="/'+series+'/">シリーズの記事一覧へ戻る</a>　|　<a href="/">トップページへ</a></p></main></body></html>';
+  }
   function videoID(v) {
     v = String(v || '').trim(); if(validID(v)) return v;
     try { const u = new URL(v); if(u.protocol !== 'https:' && u.protocol !== 'http:')return null;
@@ -43,7 +56,7 @@ window.ArticleEditor = (() => {
     }
     for(const meta of doc.querySelectorAll('meta[name="description"],meta[property="og:description"]'))meta.content=description;
     body.innerHTML=content;
-    if(body.querySelector('img.article-image')){const css=doc.querySelector('link[rel="stylesheet"][href^="/assets/game.css"]');if(css)css.href='/assets/game.css?v=5';}
+    if(body.querySelector('img.article-image')){const css=doc.querySelector('link[rel="stylesheet"][href^="/assets/game.css"]');if(css)css.href='/assets/game.css?v=6';}
     const scene=body.querySelector('.video-scene');
     if(scene&&!doc.querySelector('script[src="/assets/article-player.js"]')){const script=doc.createElement('script');script.src='/assets/article-player.js';script.defer=true;doc.head.append(script);}
     return sourceHTML(doc);
@@ -54,7 +67,7 @@ window.ArticleEditor = (() => {
     if(options.body)headers['Content-Type']='application/json';
     const response=await fetch(API+endpoint,{method:options.method||'GET',headers,cache:'no-store',credentials:'omit',redirect:'error',...(options.body?{body:JSON.stringify(options.body)}:{})});
     const result=await response.json();
-    if(!response.ok)throw Error('GitHub API '+response.status+'：'+(response.status===401?'認証情報を確認してください。':response.status===403?'トークンの権限・有効期限またはAPI制限を確認してください。':response.status===409||response.status===422?'変更の競合または入力内容を確認してください。':result.message||'通信エラー'));
+    if(!response.ok){const error=Error('GitHub API '+response.status+'：'+(response.status===401?'認証情報を確認してください。':response.status===403?'トークンの権限・有効期限またはAPI制限を確認してください。':response.status===409||response.status===422?'変更の競合または入力内容を確認してください。':result.message||'通信エラー'));error.status=response.status;throw error;}
     return result;
   }
   async function getFile(path,ref='main',token=''){
@@ -90,5 +103,5 @@ window.ArticleEditor = (() => {
   }
   function dataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('画像を読み込めません。'));r.readAsDataURL(blob);});}
   async function assetHash(blob){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}
-  return {REPO,API,PATH,PAGE_PATH,encodedPath,isStandalone,isFiction,contentElement,articleURL,seriesFor,listFile,imagePrefix,legacyImage,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft,validAsset,imagePaths,loadImages,clearImages,saveDraft,dataURL,assetHash};
+  return {REPO,API,PATH,PAGE_PATH,NEW_PATH,GAME_SERIES,today,newArticle,encodedPath,isStandalone,isFiction,contentElement,articleURL,seriesFor,listFile,imagePrefix,legacyImage,KEY,$,parse,escape,videoID,videoMarkup,validID,timecode,parseTime,sourceHTML,updateArticle,github,getFile,readDraft,validAsset,imagePaths,loadImages,clearImages,saveDraft,dataURL,assetHash};
 })();

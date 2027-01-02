@@ -3,6 +3,7 @@
   const A=ArticleEditor, {$,parse,escape,videoID,validID,videoMarkup,timecode,parseTime}=A;
   const body=$('body'), list=$('articles'), status=$('status'), vstatus=$('videoStatus');
   let series='dq1', items=[], path='', original='', baseBody='', originalTitle='', originalDesc='', slots=new Map(), slotNum=0, savedRange=null, dirty=false, suppress=false, player=null, activeVideo='', loadVersion=0, listVersion=0, playerVersion=0, apiPromise=null;
+  let isNew=false,newSeries='';
   let pendingImages=new Map(), selectedImage=null, imageBusy=false;
   const setStatus=(s,error=false)=>{status.textContent=s;status.classList.toggle('error',error);};
   const setVideoStatus=(s,error=false)=>{vstatus.textContent=s;vstatus.classList.toggle('error',error);};
@@ -10,7 +11,7 @@
   const guard=()=>!dirty||confirm('未保存の変更があります。移動しますか？');
   const docPath = href => {try{const u=new URL(href,location.origin);if(u.origin!==location.origin)return null;if(A.PATH.test(u.pathname.slice(1)))return u.pathname.slice(1);return /^\/(?:dq[1234]|romasaga[12])\/[a-z0-9-]+\/$/.test(u.pathname)?u.pathname.slice(1)+'index.html':null;}catch{return null;}};
   async function loadList(next){
-    const version=++listVersion;series=next;
+    const version=++listVersion;series=next;$('newArticle').disabled=!Object.hasOwn(A.GAME_SERIES,series);$('newHint').hidden=!$('newArticle').disabled;
     for(const b of $('series').querySelectorAll('button'))b.classList.toggle('selected',b.dataset.series===series);
     list.textContent='読み込み中…';$('search').value='';
     try {
@@ -129,7 +130,7 @@
     originalTitle=h.textContent;originalDesc=doc.querySelector('meta[name="description"]')?.content||'';baseBody=c.innerHTML;
     suppress=true;$('title').value=draft?draft.title:originalTitle;$('description').value=draft?draft.description:originalDesc;
     renderContent(draft?draft.content:baseBody);body.dataset.initial=body.innerHTML;
-    $('empty').hidden=true;$('work').hidden=false;$('videoControls').hidden=false;$('path').textContent=A.articleURL(path);$('public').href=A.articleURL(path);$('fullPage').href='/editor/pages.html?page='+encodeURIComponent(path);suppress=false;dirty=false;renderList();setStatus(draft?'下書きを復元しました。':'記事を読み込みました。');
+    $('workHeading').textContent=isNew?'新規記事を作成':'記事を編集';$('public').hidden=isNew;$('fullPage').hidden=isNew;$('reloadArticle').hidden=isNew;$('empty').hidden=true;$('work').hidden=false;$('videoControls').hidden=false;$('path').textContent=A.articleURL(path);$('public').href=A.articleURL(path);$('fullPage').href='/editor/pages.html?page='+encodeURIComponent(path);suppress=false;dirty=false;renderList();setStatus(draft?'下書きを復元しました。':'記事を読み込みました。');
   }
   async function openArticle(p,restore=false){
     if(!A.PATH.test(p)||(!restore&&!guard()))return;
@@ -143,7 +144,7 @@
         try{html=(await A.getFile(p)).html;}catch{const r=await fetch('/'+p,{cache:'no-store'});if(!r.ok)throw Error('記事を読み込めません。');html=await r.text();}
       }
       if(version!==loadVersion)return;
-      path=p;original=html;activeVideo='';resetImages(draftImages);renderArticle(html,stored&&stored.path===p?stored:null);history.replaceState(null,'','/editor/?article='+encodeURIComponent(p));
+      path=p;isNew=stored?.path===p&&stored.mode==='new';original=html;activeVideo='';resetImages(draftImages);renderArticle(html,stored&&stored.path===p?stored:null);history.replaceState(null,'','/editor/?article='+encodeURIComponent(p));
       if(stored&&stored.path===p){body.dataset.initial='';dirty=true;}
     }catch(e){if(version===loadVersion)setStatus(e.message,true);}finally{if(version===loadVersion)$('work').inert=false;}
   }
@@ -159,7 +160,7 @@
     const title=$('title').value.trim(),description=$('description').value.trim(),content=getContent();if(!title)throw Error('タイトルを入力してください。');
     const doc=parse(content), ids=new Set(Array.from(doc.querySelectorAll('iframe')).map(x=>videoID(x.getAttribute('src'))));
     for(const scene of doc.querySelectorAll('a.video-scene'))if(!ids.has(scene.dataset.videoId))throw Error('場面リンクの動画が記事内にありません。リンクを削除するか動画を追加してください。');
-    return {path,original,title,description,content,oldTitle:originalTitle,generated:A.updateArticle(original,title,description,content)};
+    return {mode:isNew?'new':'article',path,original,title,description,content,oldTitle:originalTitle,generated:A.updateArticle(original,title,description,content)};
   }
   function filesFor(d){return A.imagePaths(d.content).filter(p=>pendingImages.has(p)).map(p=>({path:p,blob:pendingImages.get(p).blob}));}
   async function persist(d){await A.saveDraft(d,filesFor(d));}
@@ -321,6 +322,27 @@
     if(replace&&v){if(v.video!==id&&Array.from(body.querySelectorAll('.video-scene')).some(s=>s.dataset.videoId===v.video)){if(!confirm('元の動画の場面リンクも新しい動画に変更しますか？ 時刻はそのままです。'))return;for(const s of body.querySelectorAll('.video-scene'))if(s.dataset.videoId===v.video){s.dataset.videoId=id;s.href='https://www.youtube.com/watch?v='+id+'&t='+s.dataset.seconds+'s';}}v.node.replaceWith(node);}else body.prepend(node);
     refreshVideos(node.dataset.slot);mark();
   }
+  function showNew(){
+    if(!Object.hasOwn(A.GAME_SERIES,series)||!guard()||imageBusy)return;
+    newSeries=series;$('newSeries').textContent=A.GAME_SERIES[series];$('newTitle').value='';
+    $('newDate').value=A.today();$('newSlug').value='article-'+A.today().replaceAll('-','')+'-'+crypto.randomUUID().slice(0,8);
+    $('newStatus').textContent='';updateNewURL();$('newDialog').showModal();$('newTitle').focus();
+  }
+  function updateNewURL(){$('newURL').textContent='/'+newSeries+'/'+$('newSlug').value+'/';}
+  $('newArticle').onclick=showNew;$('cancelNew').onclick=()=>$('newDialog').close();$('newSlug').addEventListener('input',updateNewURL);
+  $('newForm').addEventListener('submit',async event=>{
+    event.preventDefault();const title=$('newTitle').value.trim(),slug=$('newSlug').value.trim(),date=$('newDate').value,p=newSeries+'/'+slug+'/index.html';
+    if(!title||!A.NEW_PATH.test(p)){ $('newStatus').textContent='タイトルと記事URLを確認してください。';return; }
+    if(items.some(x=>x.path===p)){ $('newStatus').textContent='このURLにはすでに記事があります。別のURLを指定してください。';return; }
+    const existing=A.readDraft();if(existing&&existing.path!==p&&!confirm('このタブに保存した別の下書きがあります。新しい下書きに切り替えますか？'))return;
+    $('createNew').disabled=true;$('newStatus').textContent='URLの重複を確認しています…';
+    try{
+      try{await A.getFile(p);throw Error('このURLにはすでに記事があります。別のURLを指定してください。');}catch(err){if(err.status!==404&&err.status!==403&&err.status!==429)throw err;}
+      if(!$('newDialog').open)return;
+      ++loadVersion;path=p;isNew=true;original=A.newArticle(p,title,date);activeVideo='';resetImages();renderArticle(original);dirty=true;
+      history.replaceState(null,'','/editor/?article='+encodeURIComponent(p));$('newDialog').close();$('title').focus();setStatus('新規記事です。本文を書いて下書き保存または公開へ進んでください。');
+    }catch(err){$('newStatus').textContent=err.message;}finally{$('createNew').disabled=false;}
+  });
   $('series').addEventListener('click',e=>{const next=e.target.closest('button')?.dataset.series;if(next&&next!==series)loadList(next);});
   $('search').addEventListener('input',renderList);
   $('title').addEventListener('input',mark);$('description').addEventListener('input',mark);body.addEventListener('input',()=>{mark();const id=chosen()?.key; if(!currentSlots().some(v=>v.key===id))refreshVideos();});
@@ -346,7 +368,7 @@
   $('reloadArticle').onclick=()=>{if(!path||!confirm('現在の編集内容と、このタブに保存した下書きを破棄して最新版を読み込みますか？'))return;const d=A.readDraft();if(d?.path===path){sessionStorage.removeItem(A.KEY);A.clearImages(d).catch(()=>{});}dirty=false;openArticle(path);};
   $('insertEmbed').onclick=()=>{try{const v=chosen();if(!v)throw Error('動画を選択してください。');const t=parseTime($('time').value);const markup=videoMarkup(v.video,v.vertical).replace('/embed/'+v.video+'"','/embed/'+v.video+'?start='+t+'"');const node=makeSlot(v.video,v.vertical,markup);restoreSelection();const r=getSelection().getRangeAt(0);let anchor=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement;while(anchor&&anchor.parentElement!==body&&anchor!==body)anchor=anchor.parentElement;if(anchor&&anchor!==body)anchor.after(node);else body.append(node);refreshVideos(node.dataset.slot);mark();setVideoStatus('指定時刻から再生する動画を挿入しました。');}catch(e){setVideoStatus(e.message,true);}};
   $('draft').onclick=async()=>{if(imageBusy){setStatus('画像の処理が終わるまでお待ちください。');return;}$('work').inert=true;try{await persist(makeDraft());dirty=false;setStatus('このタブに下書きを保存しました。');}catch(e){setStatus(e.message,true);}finally{$('work').inert=false;}};
-  $('publish').onclick=async()=>{if(imageBusy){setStatus('画像の処理が終わるまでお待ちください。');return;}$('work').inert=true;try{const d=makeDraft();if(d.content===baseBody&&d.title===originalTitle&&d.description===originalDesc){setStatus('公開する変更がありません。');return;}await persist(d);dirty=false;location.href='/editor/publish.html?v=9';}catch(e){setStatus(e.message,true);}finally{$('work').inert=false;}};
+  $('publish').onclick=async()=>{if(imageBusy){setStatus('画像の処理が終わるまでお待ちください。');return;}$('work').inert=true;try{const d=makeDraft();if(!isNew&&d.content===baseBody&&d.title===originalTitle&&d.description===originalDesc){setStatus('公開する変更がありません。');return;}await persist(d);dirty=false;location.href='/editor/publish.html?v=10';}catch(e){setStatus(e.message,true);}finally{$('work').inert=false;}};
   $('preview').onclick=async()=>{try{const d=makeDraft(),doc=parse(d.generated);const base=doc.createElement('base');base.href=location.origin+A.articleURL(path);doc.head.prepend(base);for(const img of doc.querySelectorAll('img')){const f=pendingImages.get(img.getAttribute('src'));if(f)img.src=await A.dataURL(f.blob);}for(const frame of Array.from(doc.querySelectorAll('iframe'))){const id=videoID(frame.getAttribute('src')),p=doc.createElement('p');p.textContent='▶ YouTube動画 '+id+'（公開ページで再生）';p.style.cssText='color:white;text-align:center;padding:30px 10px';frame.replaceWith(p);}for(const s of doc.querySelectorAll('script'))s.remove();for(const a of doc.querySelectorAll('a'))a.removeAttribute('href');$('previewFrame').srcdoc=A.sourceHTML(doc);$('previewDialog').showModal();}catch(e){setStatus(e.message,true);}};
   $('closePreview').onclick=()=>$('previewDialog').close();
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});

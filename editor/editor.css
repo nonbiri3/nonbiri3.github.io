@@ -18,3 +18,5 @@
 
 /* Additional navigation tabs wrap on narrow editor screens. */
 .library nav{flex-wrap:wrap}.library nav button{flex:1 0 28%}.article-head .head-links{flex-wrap:wrap}
+
+#newArticle{margin:0 0 10px}#newDialog{width:min(500px,95vw);height:auto;max-height:92dvh}#newURL{overflow-wrap:anywhere;margin:6px 0 0}#newStatus:empty{display:none}
